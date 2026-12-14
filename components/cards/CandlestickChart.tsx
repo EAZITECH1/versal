@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { RefreshCw } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { cn, formatUsd } from "@/lib/utils";
 import type { Candle } from "@/lib/types";
 
@@ -74,8 +73,8 @@ export function CandlestickChart({
       height: 320,
       layout: {
         background: { type: lc.ColorType.Solid, color: "transparent" },
-        textColor: "rgba(255,255,255,0.45)",
-        fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
+        textColor: "rgba(244,245,247,0.48)",
+        fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
         fontSize: 11,
       },
       grid: {
@@ -85,18 +84,18 @@ export function CandlestickChart({
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, rightOffset: 6 },
       crosshair: {
-        vertLine: { color: "rgba(47,107,255,0.35)", width: 1, style: 2 },
-        horzLine: { color: "rgba(47,107,255,0.35)", width: 1, style: 2 },
+        vertLine: { color: "rgba(59,130,246,0.4)", width: 1, style: 2 },
+        horzLine: { color: "rgba(59,130,246,0.4)", width: 1, style: 2 },
       },
     });
 
     const series = chart.addSeries(lc.CandlestickSeries, {
-      upColor: "#19D49A",
-      downColor: "#FF4D5E",
-      borderUpColor: "#19D49A",
-      borderDownColor: "#FF4D5E",
-      wickUpColor: "#19D49A",
-      wickDownColor: "#FF4D5E",
+      upColor: "#10B981",
+      downColor: "#F43F5E",
+      borderUpColor: "#10B981",
+      borderDownColor: "#F43F5E",
+      wickUpColor: "#10B981",
+      wickDownColor: "#F43F5E",
       priceFormat: { type: "price", precision, minMove },
     });
 
@@ -116,7 +115,7 @@ export function CandlestickChart({
     if (targetPrice && targetPrice > 0) {
       series.createPriceLine({
         price: targetPrice,
-        color: "#19D49A",
+        color: "#10B981",
         lineWidth: 1,
         lineStyle: 2,
         axisLabelVisible: true,
@@ -126,7 +125,7 @@ export function CandlestickChart({
     if (stopPrice && stopPrice > 0) {
       series.createPriceLine({
         price: stopPrice,
-        color: "#FF4D5E",
+        color: "#F43F5E",
         lineWidth: 1,
         lineStyle: 2,
         axisLabelVisible: true,
@@ -162,60 +161,64 @@ export function CandlestickChart({
   }, [renderChart]);
 
   return (
-    <GlassCard className="p-4 sm:p-5 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="terminal-panel overflow-hidden">
+      <div className="px-4 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white/[0.015]">
         <div className="flex items-center gap-2.5">
-          <span className="text-sm font-semibold text-white">
+          <span className="font-mono text-xs font-semibold text-white uppercase tracking-wider">
             {symbolLabel || token} Pool OHLCV
           </span>
           {latestClose !== null && (
-            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white num">
+            <span className="rounded border border-white/10 bg-[#090B0F] px-2 py-0.5 text-xs font-mono font-medium text-white num">
               {formatUsd(latestClose)}
             </span>
           )}
-          <span className="text-[10px] text-fg-3">Data by Coingecko API</span>
+          <span className="font-mono text-[10px] text-fg-3">Data by Coingecko API</span>
         </div>
 
         <div className="flex items-center gap-1.5">
-          {(["15M", "1H", "4H", "1D"] as Timeframe[]).map((tf) => (
-            <button
-              key={tf}
-              type="button"
-              onClick={() => setTimeframe(tf)}
-              className={cn(
-                "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
-                timeframe === tf
-                  ? "bg-electric text-white"
-                  : "bg-white/[0.05] text-fg-2 hover:text-white"
-              )}
-            >
-              {tf}
-            </button>
-          ))}
+          <div className="inline-flex items-center rounded-lg border border-white/[0.08] bg-[#090B0F] p-0.5">
+            {(["15M", "1H", "4H", "1D"] as Timeframe[]).map((tf) => (
+              <button
+                key={tf}
+                type="button"
+                onClick={() => setTimeframe(tf)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 font-mono text-[10.5px] font-semibold transition-colors cursor-pointer",
+                  timeframe === tf
+                    ? "bg-[#F4F5F7] text-[#090A0D]"
+                    : "text-fg-2 hover:text-white"
+                )}
+              >
+                {tf}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={() => renderChart()}
             aria-label="Refresh candles"
-            className="glass-pill inline-flex size-7 items-center justify-center rounded-full text-fg-2 hover:text-white cursor-pointer"
+            className="glass-pill inline-flex size-7 items-center justify-center rounded-lg text-fg-2 hover:text-white cursor-pointer"
           >
             <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
           </button>
         </div>
       </div>
 
-      <div className="relative min-h-[320px] w-full">
+      <div className="relative min-h-[320px] w-full p-2">
         {loading && (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-fg-2">
-            Loading CoinGecko OHLCV candles…
+          <div className="absolute inset-0 p-4 flex flex-col justify-between">
+            <div className="skeleton h-4 w-36 rounded" />
+            <div className="skeleton h-52 w-full rounded-lg" />
+            <div className="skeleton h-3 w-48 rounded" />
           </div>
         )}
         {!loading && noData && (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-fg-3">
+          <div className="absolute inset-0 flex items-center justify-center font-mono text-xs text-fg-3">
             OHLCV candles unavailable for this pool right now.
           </div>
         )}
         <div ref={containerRef} className="w-full" />
       </div>
-    </GlassCard>
+    </div>
   );
 }

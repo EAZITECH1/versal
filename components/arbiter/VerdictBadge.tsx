@@ -13,9 +13,9 @@ export function VerdictBadge({
   className?: string;
 }) {
   const styles: Record<Verdict, string> = {
-    APPROVE: "bg-mint/15 text-mint border-mint/40",
-    CAUTION: "bg-amber-400/15 text-amber-300 border-amber-400/40",
-    VETO: "bg-coral/15 text-coral border-coral/40",
+    APPROVE: "bg-emerald-500/12 text-emerald-300 border-emerald-400/35",
+    CAUTION: "bg-amber-500/12 text-amber-300 border-amber-400/35",
+    VETO: "bg-rose-500/12 text-rose-300 border-rose-400/35",
   };
   const Icon =
     verdict === "APPROVE"
@@ -27,13 +27,13 @@ export function VerdictBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border font-semibold tracking-wide",
-        size === "lg" ? "px-3.5 py-1.5 text-xs" : "px-2.5 py-0.5 text-[11px]",
+        "inline-flex items-center gap-1.5 rounded-md border font-mono font-semibold tracking-wider uppercase",
+        size === "lg" ? "px-3 py-1 text-[11px]" : "px-2 py-0.5 text-[10px]",
         styles[verdict],
         className
       )}
     >
-      <Icon className={size === "lg" ? "size-3.5" : "size-3"} />
+      <Icon className={size === "lg" ? "size-3.5" : "size-2.5"} strokeWidth={2} />
       <span>{verdict}</span>
     </span>
   );
@@ -41,21 +41,21 @@ export function VerdictBadge({
 
 export function RuleStatusBadge({ status }: { status: RuleStatus }) {
   const map: Record<RuleStatus, { cls: string; label: string; Icon: typeof CheckCircle2 }> = {
-    pass: { cls: "bg-mint/12 text-mint border-mint/30", label: "PASS", Icon: CheckCircle2 },
-    warn: { cls: "bg-amber-400/12 text-amber-300 border-amber-400/30", label: "WARN", Icon: AlertTriangle },
-    fail: { cls: "bg-coral/15 text-coral border-coral/35", label: "FAIL", Icon: XOctagon },
-    skip: { cls: "bg-white/[0.05] text-fg-3 border-white/10", label: "SKIP", Icon: MinusCircle },
+    pass: { cls: "bg-emerald-500/10 text-emerald-300 border-emerald-400/30", label: "PASS", Icon: CheckCircle2 },
+    warn: { cls: "bg-amber-500/10 text-amber-300 border-amber-400/30", label: "WARN", Icon: AlertTriangle },
+    fail: { cls: "bg-rose-500/12 text-rose-300 border-rose-400/35", label: "FAIL", Icon: XOctagon },
+    skip: { cls: "bg-white/[0.04] text-fg-3 border-white/10", label: "SKIP", Icon: MinusCircle },
   };
   const cfg = map[status];
   const Icon = cfg.Icon;
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold tracking-wider",
         cfg.cls
       )}
     >
-      <Icon className="size-2.5" />
+      <Icon className="size-2.5" strokeWidth={2} />
       <span>{cfg.label}</span>
     </span>
   );

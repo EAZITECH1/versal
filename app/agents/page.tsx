@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { Bot, Plus, Copy, Check, KeyRound, ShieldAlert } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import type { Agent, Reputation } from "@/lib/arbiter/types";
+import { cn } from "@/lib/utils";
 
 interface AgentWithRep extends Agent {
   reputation: Reputation;
@@ -17,7 +17,7 @@ export default function AgentsPage() {
   const [newKey, setNewKey] = React.useState<string | null>(null);
   const [copiedKey, setCopiedKey] = React.useState(false);
   const [copiedMcp, setCopiedMcp] = React.useState(false);
-  const [origin, setOrigin] = React.useState("https://versal.vercel.app");
+  const [origin, setOrigin] = React.useState("https://versal-ai.vercel.app");
 
   React.useEffect(() => {
     if (typeof window !== "undefined") setOrigin(window.location.origin);
@@ -71,10 +71,13 @@ export default function AgentsPage() {
   );
 
   return (
-    <div className="space-y-5 max-w-5xl">
+    <div className="space-y-5 max-w-[1200px]">
       <div>
-        <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight flex items-center gap-2">
-          <Bot className="size-6 text-electric" />
+        <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-fg-3">
+          [ AGENT REGISTRY &amp; MCP ]
+        </div>
+        <h1 className="text-2xl font-medium text-white tracking-tight mt-0.5 flex items-center gap-2">
+          <Bot className="size-5 text-mint" strokeWidth={1.75} />
           <span>Agents &amp; MCP Hub</span>
         </h1>
         <p className="text-xs sm:text-sm text-fg-2 mt-0.5">
@@ -82,26 +85,32 @@ export default function AgentsPage() {
         </p>
       </div>
 
-      {/* Register Agent */}
-      <GlassCard className="p-4 sm:p-5 space-y-3">
-        <div className="text-xs font-semibold text-white">Register New Agent</div>
+      {/* Register Agent Panel */}
+      <div className="terminal-panel p-4 sm:p-5 space-y-3">
+        <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
+          Register New Agent
+        </div>
         <form onSubmit={handleCreate} className="flex flex-wrap gap-3 items-end">
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-[11px] text-fg-3 mb-1">Agent Name</label>
+          <div className="flex-1 min-w-[210px] space-y-1.5">
+            <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+              Agent Name
+            </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Raydium Sniper Bot"
-              className="w-full h-9 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-white placeholder:text-fg-3 outline-none focus:border-electric"
+              className="terminal-input w-full h-9 rounded-lg px-3 text-xs outline-none"
             />
           </div>
-          <div className="w-36">
-            <label className="block text-[11px] text-fg-3 mb-1">Type</label>
+          <div className="w-40 space-y-1.5">
+            <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+              Type
+            </label>
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as "bot" | "human")}
-              className="w-full h-9 rounded-xl border border-white/10 bg-[#0D1224] px-3 text-xs text-white outline-none focus:border-electric"
+              className="terminal-input w-full h-9 rounded-lg px-3 text-xs font-mono outline-none"
             >
               <option value="bot">AI Bot (API Key)</option>
               <option value="human">Human Desk</option>
@@ -110,7 +119,7 @@ export default function AgentsPage() {
           <button
             type="submit"
             disabled={creating}
-            className="btn-primary h-9 px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="btn-machined h-9 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Plus className="size-3.5" />
             <span>{creating ? "Creating..." : "Create Agent"}</span>
@@ -118,11 +127,11 @@ export default function AgentsPage() {
         </form>
 
         {newKey && (
-          <div className="rounded-xl border border-mint/35 bg-mint/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="space-y-0.5">
-              <div className="font-semibold text-mint flex items-center gap-1.5">
+              <div className="font-semibold text-emerald-300 flex items-center gap-1.5 font-mono text-[11px]">
                 <KeyRound className="size-3.5" />
-                <span>API Key Created (copy now — shown once):</span>
+                <span>API KEY CREATED (COPY NOW — SHOWN ONCE):</span>
               </div>
               <code className="font-mono text-[11px] text-white break-all">{newKey}</code>
             </div>
@@ -133,88 +142,122 @@ export default function AgentsPage() {
                 setCopiedKey(true);
                 setTimeout(() => setCopiedKey(false), 1500);
               }}
-              className="glass-pill rounded-full px-3 py-1 text-[11px] text-white inline-flex items-center gap-1 cursor-pointer"
+              className="glass-pill rounded-lg px-3 py-1.5 font-mono text-[11px] text-white inline-flex items-center gap-1 cursor-pointer"
             >
               {copiedKey ? <Check className="size-3 text-mint" /> : <Copy className="size-3" />}
               <span>{copiedKey ? "Copied" : "Copy"}</span>
             </button>
           </div>
         )}
-      </GlassCard>
+      </div>
 
-      {/* Agent Reputation Cards */}
+      {/* AXON Active AI Agents Cards */}
       <div className="grid md:grid-cols-2 gap-4">
         {agents.map((a) => {
           const rep = a.reputation;
+          const pct = Math.max(0, Math.min(100, rep.score));
           return (
-            <GlassCard key={a.id} className="p-4 sm:p-5 space-y-3">
+            <div key={a.id} className="axon-card p-5 space-y-4">
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-white">{a.name}</h2>
-                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase text-fg-2">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-sm font-semibold text-white truncate">{a.name}</h2>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase",
+                        rep.breaches > 0
+                          ? "border-amber-400/35 bg-amber-500/10 text-amber-300"
+                          : "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "size-1.5 rounded-full",
+                          rep.breaches > 0 ? "bg-amber-400" : "bg-emerald-400"
+                        )}
+                      />
+                      {rep.breaches > 0 ? "CAUTION" : "ACTIVE"}
+                    </span>
+                    <span className="rounded border border-white/10 bg-[#08090B] px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-fg-3">
                       {a.kind}
                     </span>
                   </div>
-                  <div className="text-[11px] text-fg-3 font-mono mt-0.5">
+                  <div className="text-[11px] text-fg-3 font-mono truncate">
                     {a.id} {a.apiKeyPrefix ? `· ${a.apiKeyPrefix}` : ""}
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <div className="text-xl font-semibold text-white num">{rep.score}</div>
-                  <div className="text-[10px] text-fg-3">Reputation / 100</div>
+                <div className="text-right shrink-0">
+                  <div className="font-mono text-2xl font-medium text-white num">{rep.score}</div>
+                  <div className="font-mono text-[9.5px] uppercase tracking-wider text-fg-3">
+                    REP / 100
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-2 text-center rounded-xl border border-white/10 bg-white/[0.02] p-2.5 text-xs">
+              {/* 4-Col Hairline Metrics */}
+              <div className="grid grid-cols-4 divide-x divide-white/[0.08] rounded-xl border border-white/[0.08] bg-[#08090B] py-2.5 text-center">
                 <div>
-                  <div className="font-semibold text-white num">{rep.checks}</div>
-                  <div className="text-[10px] text-fg-3">Checks</div>
+                  <div className="font-mono text-sm font-semibold text-white num">{rep.checks}</div>
+                  <div className="font-mono text-[9.5px] uppercase text-fg-3">Checks</div>
                 </div>
                 <div>
-                  <div className="font-semibold text-mint num">{rep.approve}</div>
-                  <div className="text-[10px] text-fg-3">Approve</div>
+                  <div className="font-mono text-sm font-semibold text-emerald-300 num">
+                    {rep.approve}
+                  </div>
+                  <div className="font-mono text-[9.5px] uppercase text-fg-3">Approve</div>
                 </div>
                 <div>
-                  <div className="font-semibold text-coral num">{rep.veto}</div>
-                  <div className="text-[10px] text-fg-3">VETO</div>
+                  <div className="font-mono text-sm font-semibold text-rose-300 num">{rep.veto}</div>
+                  <div className="font-mono text-[9.5px] uppercase text-fg-3">VETO</div>
                 </div>
                 <div>
-                  <div className="font-semibold text-amber-300 num flex items-center justify-center gap-1">
-                    {rep.breaches > 0 && <ShieldAlert className="size-3 text-coral" />}
+                  <div className="font-mono text-sm font-semibold text-amber-300 num flex items-center justify-center gap-1">
+                    {rep.breaches > 0 && <ShieldAlert className="size-3 text-rose-400" />}
                     {rep.breaches}
                   </div>
-                  <div className="text-[10px] text-fg-3">Breaches</div>
+                  <div className="font-mono text-[9.5px] uppercase text-fg-3">Breaches</div>
                 </div>
               </div>
 
-              <div className="text-[11px] text-fg-2 flex flex-wrap justify-between gap-2">
-                <span>
-                  Signals: <strong className="text-white num">{rep.signals}</strong> (
-                  {rep.winRate !== null ? `${rep.winRate}% win` : "no settled yet"})
-                </span>
-                <span>
-                  Mandate: min liq ${Math.round(a.mandate.minLiquidityUsd / 1000)}k · max slip{" "}
-                  {a.mandate.maxSlippagePct}%
-                </span>
+              {/* AXON Hatched Bar Meter */}
+              <div className="space-y-1.5">
+                <div className="h-2.5 w-full rounded bg-[#08090B] border border-white/[0.08] overflow-hidden p-[1px]">
+                  <div
+                    className="hatched-bar h-full rounded-[3px] transition-all duration-500"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <div className="font-mono text-[10.5px] text-fg-3 flex flex-wrap justify-between gap-2">
+                  <span>
+                    Signals: <strong className="text-white num">{rep.signals}</strong> (
+                    {rep.winRate !== null ? `${rep.winRate}% win` : "unsettled"})
+                  </span>
+                  <span>
+                    Min liq ${Math.round(a.mandate.minLiquidityUsd / 1000)}k · Max slip{" "}
+                    {a.mandate.maxSlippagePct}%
+                  </span>
+                </div>
               </div>
-            </GlassCard>
+            </div>
           );
         })}
       </div>
 
       {/* MCP Integration Config */}
-      <GlassCard className="p-4 sm:p-5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+      <div className="terminal-panel p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-white">
-              Connect Any AI Agent via MCP (<code className="text-electric">/api/mcp</code>)
+              Connect Any AI Agent via MCP (
+              <code className="font-mono text-mint">/api/mcp</code>)
             </h2>
             <p className="text-xs text-fg-2 mt-0.5">
-              Exposes <code>versal_check_trade</code>, <code>versal_token_due_diligence</code>,{" "}
-              <code>versal_register_signal</code>, <code>versal_get_reputation</code>, and{" "}
-              <code>versal_verify_receipt</code>.
+              Exposes <code className="font-mono text-white">versal_check_trade</code>,{" "}
+              <code className="font-mono text-white">versal_token_due_diligence</code>,{" "}
+              <code className="font-mono text-white">versal_register_signal</code>,{" "}
+              <code className="font-mono text-white">versal_get_reputation</code>, and{" "}
+              <code className="font-mono text-white">versal_verify_receipt</code>.
             </p>
           </div>
           <button
@@ -224,22 +267,22 @@ export default function AgentsPage() {
               setCopiedMcp(true);
               setTimeout(() => setCopiedMcp(false), 1500);
             }}
-            className="glass-pill rounded-full px-3 py-1.5 text-xs text-white inline-flex items-center gap-1.5 cursor-pointer"
+            className="glass-pill rounded-lg px-3 py-1.5 font-mono text-[11px] text-white inline-flex items-center gap-1.5 cursor-pointer"
           >
             {copiedMcp ? <Check className="size-3.5 text-mint" /> : <Copy className="size-3.5" />}
             <span>{copiedMcp ? "Copied" : "Copy MCP JSON"}</span>
           </button>
         </div>
 
-        <pre className="rounded-xl border border-white/10 bg-[#060913] p-3.5 text-[11px] text-white/90 overflow-x-auto font-mono">
+        <pre className="rounded-xl border border-white/[0.08] bg-[#08090B] p-3.5 text-[11px] text-white/90 overflow-x-auto font-mono">
           {mcpSnippet}
         </pre>
 
-        <div className="text-[11px] text-fg-3">
-          REST Endpoint: <code className="text-white/80">POST {origin}/api/v1/arbiter/check</code>{" "}
-          with header <code className="text-white/80">x-api-key: vsl_live_...</code>
+        <div className="font-mono text-[11px] text-fg-3">
+          REST Endpoint: <code className="text-white/85">POST {origin}/api/v1/arbiter/check</code>{" "}
+          with header <code className="text-white/85">x-api-key: vsl_live_...</code>
         </div>
-      </GlassCard>
+      </div>
     </div>
   );
 }

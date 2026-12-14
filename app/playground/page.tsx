@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { Play, RefreshCw, ShieldAlert, CheckCircle2, Sparkles, Building2 } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { ReceiptView } from "@/components/arbiter/ReceiptView";
 import type { Receipt } from "@/lib/arbiter/types";
 
@@ -38,26 +37,35 @@ export default function PlaygroundPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-5xl">
+    <div className="space-y-5 max-w-[1200px]">
       <div>
-        <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight flex items-center gap-2">
-          <Play className="size-6 text-electric" />
+        <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-fg-3">
+          [ LIVE SIMULATION HARNESS ]
+        </div>
+        <h1 className="text-2xl font-medium text-white tracking-tight mt-0.5 flex items-center gap-2">
+          <Play className="size-5 text-mint" strokeWidth={1.75} />
           <span>Agent Playground</span>
         </h1>
         <p className="text-xs sm:text-sm text-fg-2 mt-0.5">
-          Run live trading bot scenarios against real CoinGecko Pro data, Solana RPC, and Mem0 Cloud. Zero static or mock values.
+          Execute live bot scenarios against real CoinGecko Pro pools, Solana RPC authorities, and Mem0 Cloud. Zero static mocks.
         </p>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <GlassCard className="p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2 text-mint text-xs font-semibold">
-            <CheckCircle2 className="size-4" />
-            <span>Scenario 1 · Live Blue-Chip Check (JUP)</span>
+        <div className="axon-card p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                <CheckCircle2 className="size-3.5" />
+                [ SCENARIO 01 · BLUE-CHIP ]
+              </span>
+              <span className="font-mono text-[10px] text-fg-3">JUP · $1,000</span>
+            </div>
+            <h2 className="text-sm font-semibold text-white">Live Blue-Chip Check (JUP)</h2>
+            <p className="text-xs text-fg-2 leading-relaxed">
+              Bot proposes buying <strong className="text-white">$1,000 of JUP</strong>. Evaluates live CoinGecko Pro pool depth, LP-adjusted holders, smart-money traders, and writes to Mem0 Cloud.
+            </p>
           </div>
-          <p className="text-xs text-fg-2">
-            Bot proposes buying <strong>$1,000 of JUP</strong>. Evaluates live CoinGecko Pro pool depth, LP-adjusted holders, smart-money traders, and writes to Mem0 Cloud.
-          </p>
           <button
             type="button"
             disabled={Boolean(running)}
@@ -72,21 +80,27 @@ export default function PlaygroundPage() {
                 })
               )
             }
-            className="btn-primary rounded-full px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="btn-machined self-start rounded-full px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {running === "s1" ? <RefreshCw className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
             <span>Run Live Check</span>
           </button>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2 text-coral text-xs font-semibold">
-            <ShieldAlert className="size-4" />
-            <span>Scenario 2 · Live Thin-Pool / Slippage Trap</span>
+        <div className="axon-card p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-rose-300 flex items-center gap-1.5">
+                <ShieldAlert className="size-3.5" />
+                [ SCENARIO 02 · SLIPPAGE TRAP ]
+              </span>
+              <span className="font-mono text-[10px] text-fg-3">NEW POOL · $25,000</span>
+            </div>
+            <h2 className="text-sm font-semibold text-white">Live Thin-Pool / Slippage Trap</h2>
+            <p className="text-xs text-fg-2 leading-relaxed">
+              Fetches a live newly launched Solana pool from CoinGecko and proposes a <strong className="text-white">$25,000</strong> buy. Triggers deterministic liquidity/slippage <strong className="text-rose-300">VETO</strong>.
+            </p>
           </div>
-          <p className="text-xs text-fg-2">
-            Fetches a live newly launched Solana pool from CoinGecko and proposes a <strong>$25,000</strong> buy. Triggers real liquidity/slippage <strong>VETO</strong>.
-          </p>
           <button
             type="button"
             disabled={Boolean(running)}
@@ -106,21 +120,27 @@ export default function PlaygroundPage() {
                 });
               })
             }
-            className="glass-pill border-coral/35 text-coral hover:bg-coral/10 rounded-full px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="glass-pill border-rose-400/35 text-rose-300 hover:bg-rose-500/10 self-start rounded-full px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {running === "s2" ? <RefreshCw className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
             <span>Run Thin-Pool Trap</span>
           </button>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2 text-blue-300 text-xs font-semibold">
-            <Building2 className="size-4" />
-            <span>Scenario 3 · Live Tokenized Stock RWA (TSLAx)</span>
+        <div className="axon-card p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                <Building2 className="size-3.5" />
+                [ SCENARIO 03 · RWA EXEMPTION ]
+              </span>
+              <span className="font-mono text-[10px] text-fg-3">TSLAx · $1,000</span>
+            </div>
+            <h2 className="text-sm font-semibold text-white">Live Tokenized Stock RWA (TSLAx)</h2>
+            <p className="text-xs text-fg-2 leading-relaxed">
+              Checks live <strong className="text-white">TSLAx on Solana</strong>. Regulated stock tokens retain issuer authorities—Rules R4/R5 apply the RWA exemption instead of falsely VETOing.
+            </p>
           </div>
-          <p className="text-xs text-fg-2">
-            Checks live <strong>TSLAx on Solana</strong>. Regulated stock tokens retain issuer authorities — R4/R5 apply the RWA exemption instead of falsely VETOing.
-          </p>
           <button
             type="button"
             disabled={Boolean(running)}
@@ -135,21 +155,27 @@ export default function PlaygroundPage() {
                 })
               )
             }
-            className="glass-pill rounded-full px-4 py-2 text-xs font-semibold text-white hover:bg-white/10 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="glass-pill self-start rounded-full px-4 py-2 text-xs font-semibold text-white hover:bg-white/[0.08] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {running === "s3" ? <RefreshCw className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
             <span>Run Live RWA Check</span>
           </button>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2 text-purple-300 text-xs font-semibold">
-            <Sparkles className="size-4" />
-            <span>Scenario 4 · Live 2-Step Mem0 Learning Loop (R10)</span>
+        <div className="axon-card p-5 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                <Sparkles className="size-3.5" />
+                [ SCENARIO 04 · MEM0 LOOP ]
+              </span>
+              <span className="font-mono text-[10px] text-fg-3">RULE R10 RECALL</span>
+            </div>
+            <h2 className="text-sm font-semibold text-white">Live 2-Step Mem0 Learning Loop (R10)</h2>
+            <p className="text-xs text-fg-2 leading-relaxed">
+              Step 1 runs a live check that vetoes a thin pool (writing a receipt-linked lesson to Mem0 Cloud); Step 2 re-checks the same mint so Rule R10 recalls that VETO.
+            </p>
           </div>
-          <p className="text-xs text-fg-2">
-            Step 1 runs a live check that vetoes a thin pool (writing a real receipt-linked lesson to Mem0 Cloud); Step 2 re-checks the same token so Rule R10 recalls that real VETO.
-          </p>
           <button
             type="button"
             disabled={Boolean(running)}
@@ -181,22 +207,22 @@ export default function PlaygroundPage() {
                 });
               })
             }
-            className="glass-pill border-purple-400/35 text-purple-200 hover:bg-purple-500/15 rounded-full px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="glass-pill border-sky-400/35 text-sky-300 hover:bg-sky-500/10 self-start rounded-full px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {running === "s4" ? <RefreshCw className="size-3.5 animate-spin" /> : <Play className="size-3.5" />}
             <span>Run Live Memory Loop</span>
           </button>
-        </GlassCard>
+        </div>
       </div>
 
       {stepNote && (
-        <div className="rounded-2xl border border-electric/35 bg-electric/10 px-4 py-2.5 text-xs text-blue-200">
+        <div className="rounded-xl border border-sky-400/35 bg-sky-500/10 px-4 py-2.5 font-mono text-xs text-sky-200">
           {stepNote}
         </div>
       )}
 
       {error && (
-        <div className="rounded-2xl border border-coral/35 bg-coral/10 px-4 py-2.5 text-xs text-coral">
+        <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-2.5 font-mono text-xs text-rose-300">
           {error}
         </div>
       )}

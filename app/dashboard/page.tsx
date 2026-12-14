@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ShieldCheck,
@@ -9,12 +10,18 @@ import {
   RefreshCw,
   ChevronDown,
   ChevronUp,
-  Sparkles,
+  ArrowRight,
 } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { ReceiptView } from "@/components/arbiter/ReceiptView";
+import { VerdictBadge } from "@/components/arbiter/VerdictBadge";
 import { connectPhantomReadOnly } from "@/lib/client/phantom";
-import { DEFAULT_MANDATE, type Agent, type Mandate, type Receipt, type Side } from "@/lib/arbiter/types";
+import {
+  DEFAULT_MANDATE,
+  type Agent,
+  type Mandate,
+  type Receipt,
+  type Side,
+} from "@/lib/arbiter/types";
 import { cn, formatUsd } from "@/lib/utils";
 
 const QUICK_TOKENS = [
@@ -24,6 +31,8 @@ const QUICK_TOKENS = [
   { label: "SOL", value: "SOL" },
   { label: "TSLAx (RWA)", value: "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB" },
 ];
+
+const USD_PRESETS = ["250", "1000", "5000", "25000"];
 
 function ArbiterConsoleInner() {
   const searchParams = useSearchParams();
@@ -39,6 +48,13 @@ function ArbiterConsoleInner() {
   const [showMandate, setShowMandate] = React.useState(false);
   const [mandate, setMandate] = React.useState<Mandate>(DEFAULT_MANDATE);
 
+  const [status, setStatus] = React.useState<{
+    coingecko?: { tier: string };
+    mem0?: { configured: boolean; mode: string };
+    solana?: { slot: number | null };
+  } | null>(null);
+  const [recentReceipts, setRecentReceipts] = React.useState<Receipt[]>([]);
+
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [receipt, setReceipt] = React.useState<Receipt | null>(null);
@@ -52,7 +68,7 @@ function ArbiterConsoleInner() {
   }, [searchParams]);
 
   React.useEffect(() => {
-    fetch("/api/v1/agents")
+    fetch("/api/v1/agents", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.agents?.length) {
@@ -60,6 +76,18 @@ function ArbiterConsoleInner() {
           setAgentId(d.agents[0].id);
           setMandate(d.agents[0].mandate || DEFAULT_MANDATE);
         }
+      })
+      .catch(() => null);
+
+    fetch("/api/v1/status", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setStatus(d))
+      .catch(() => null);
+
+    fetch("/api/v1/receipts?limit=20", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.receipts) setRecentReceipts(d.receipts);
       })
       .catch(() => null);
   }, []);
@@ -100,6 +128,7 @@ function ArbiterConsoleInner() {
         setError(data.error || "Failed to run arbiter check");
       } else {
         setReceipt(data.receipt);
+        setRecentReceipts((prev) => [data.receipt, ...prev.slice(0, 19)]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Network error");
@@ -136,259 +165,550 @@ function ArbiterConsoleInner() {
     }
   };
 
+  // Live summary derived from real receipts
+  const approveCount = recentReceipts.filter((r) => r.verdict === "APPROVE").length;
+  const vetoCount = recentReceipts.filter((r) => r.verdict === "VETO").length;
+  const cautionCount = recentReceipts.filter((r) => r.verdict === "CAUTION").length;
+
+  const anchorReceipt = receipt || recentReceipts[0] || null;
+  const anchorPassed = anchorReceipt
+    ? anchorReceipt.rules.filter((r) => r.status === "pass" || r.status === "skip").length
+    : 11;
+  const anchorTotal = anchorReceipt ? anchorReceipt.rules.length : 11;
+  const anchorPct = Math.round((anchorPassed / Math.max(1, anchorTotal)) * 100);
+  const filledTicks = Math.round((anchorPct / 100) * 30);
+
   return (
-    <div className="space-y-5 max-w-5xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5 max-w-[1200px]">
+      {/* Overview Heading */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight flex items-center gap-2">
-            <ShieldCheck className="size-6 text-electric" />
-            <span>Arbiter Console</span>
+          <h1 className="text-2xl sm:text-[28px] font-medium text-white tracking-tight leading-tight">
+            Overview
           </h1>
           <p className="text-xs sm:text-sm text-fg-2 mt-0.5">
-            Evaluate any Solana trade intent against live CoinGecko data, deterministic risk rules, and Mem0 history.
+            Pre-trade policy telemetry across Solana pools, agent mandates, and Mem0 risk history.
           </p>
         </div>
+        {anchorReceipt && (
+          <div className="flex items-center gap-2 font-mono text-[11px] text-fg-2">
+            <span className="text-fg-3">LATEST VERDICT:</span>
+            <VerdictBadge verdict={anchorReceipt.verdict} />
+          </div>
+        )}
       </div>
 
-      {/* Intent Form */}
-      <GlassCard className="p-4 sm:p-5 space-y-4">
-        <form onSubmit={runCheck} className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] text-fg-3">Quick tokens:</span>
-            {QUICK_TOKENS.map((qt) => (
-              <button
-                key={qt.label}
-                type="button"
-                onClick={() => setToken(qt.value)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-[11px] font-medium border transition-colors cursor-pointer",
-                  token === qt.value
-                    ? "bg-electric/20 border-electric text-white"
-                    : "bg-white/[0.04] border-white/10 text-fg-2 hover:text-white"
-                )}
-              >
-                {qt.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            <div className="sm:col-span-5">
-              <label className="block text-[11px] text-fg-3 mb-1">Solana Ticker or Mint Address</label>
-              <input
-                type="text"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder="JUP, BONK, or Solana mint..."
-                className="w-full h-10 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-white placeholder:text-fg-3 outline-none focus:border-electric"
-              />
+      {/* 4-Card AXON Machined KPI Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <Link href="/receipts" className="axon-card glass-interactive p-4 flex flex-col justify-between gap-4 group">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-3">
+              VERIFIED RECEIPTS
             </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-[11px] text-fg-3 mb-1">Side</label>
-              <select
-                value={side}
-                onChange={(e) => setSide(e.target.value as Side)}
-                className="w-full h-10 rounded-xl border border-white/10 bg-[#0D1224] px-3 text-sm text-white outline-none focus:border-electric"
-              >
-                <option value="buy">BUY</option>
-                <option value="sell">SELL</option>
-              </select>
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-[11px] text-fg-3 mb-1">Size (USD)</label>
-              <input
-                type="number"
-                min="1"
-                value={sizeUsd}
-                onChange={(e) => setSizeUsd(e.target.value)}
-                className="w-full h-10 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-sm text-white outline-none focus:border-electric num"
-              />
-            </div>
-
-            <div className="sm:col-span-3">
-              <label className="block text-[11px] text-fg-3 mb-1">Agent Identity</label>
-              <select
-                value={agentId}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  setAgentId(id);
-                  const found = agents.find((a) => a.id === id);
-                  if (found) setMandate(found.mandate);
-                }}
-                className="w-full h-10 rounded-xl border border-white/10 bg-[#0D1224] px-3 text-sm text-white outline-none focus:border-electric"
-              >
-                {agents.length === 0 ? (
-                  <option value="">Default Agent</option>
-                ) : (
-                  agents.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({a.kind})
-                    </option>
-                  ))
-                )}
-              </select>
+            <div className="mt-1.5 font-mono text-2xl font-medium text-white num">
+              {recentReceipts.length}
             </div>
           </div>
+          <div className="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[11px] text-fg-3 font-mono">
+            <span className="num">
+              {approveCount} OK · {cautionCount} WARN · {vetoCount} VETO
+            </span>
+            <span className="size-5 rounded border border-white/10 inline-flex items-center justify-center text-fg-2 group-hover:text-white group-hover:border-white/25 transition-colors">
+              <ArrowRight className="size-3" />
+            </span>
+          </div>
+        </Link>
 
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div className="sm:col-span-6">
-              <label className="block text-[11px] text-fg-3 mb-1">
-                Optional Solana Wallet Address (read-only for R9 position cap)
-              </label>
-              <div className="flex gap-2">
+        <Link href="/agents" className="axon-card glass-interactive p-4 flex flex-col justify-between gap-4 group">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-3">
+              REGISTERED AGENTS
+            </div>
+            <div className="mt-1.5 font-mono text-2xl font-medium text-white num">
+              {agents.length}
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[11px] text-fg-3 font-mono">
+            <span>Manage keys &amp; MCP</span>
+            <span className="size-5 rounded border border-white/10 inline-flex items-center justify-center text-fg-2 group-hover:text-white group-hover:border-white/25 transition-colors">
+              <ArrowRight className="size-3" />
+            </span>
+          </div>
+        </Link>
+
+        <Link href="/radar" className="axon-card glass-interactive p-4 flex flex-col justify-between gap-4 group">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-3">
+              SOLANA MAINNET SLOT
+            </div>
+            <div className="mt-1.5 font-mono text-2xl font-medium text-white num">
+              {status?.solana?.slot ? `#${status.solana.slot.toLocaleString()}` : "SYNCING"}
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[11px] text-fg-3 font-mono">
+            <span>CoinGecko: {(status?.coingecko?.tier || "pro").toUpperCase()}</span>
+            <span className="size-5 rounded border border-white/10 inline-flex items-center justify-center text-fg-2 group-hover:text-white group-hover:border-white/25 transition-colors">
+              <ArrowRight className="size-3" />
+            </span>
+          </div>
+        </Link>
+
+        <Link href="/memory" className="axon-card glass-interactive p-4 flex flex-col justify-between gap-4 group">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-3">
+              MEM0 RISK ENGINE
+            </div>
+            <div className="mt-1.5 font-mono text-2xl font-medium text-mint uppercase">
+              {status?.mem0?.mode === "mem0-cloud" ? "CLOUD LIVE" : "ACTIVE"}
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[11px] text-fg-3 font-mono">
+            <span>Rule R10 recall active</span>
+            <span className="size-5 rounded border border-white/10 inline-flex items-center justify-center text-fg-2 group-hover:text-white group-hover:border-white/25 transition-colors">
+              <ArrowRight className="size-3" />
+            </span>
+          </div>
+        </Link>
+      </div>
+
+      {/* 12-Col Split: Taoscan Execution Ticket (8 cols) + AXON White Policy Regime Card (4 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Left 8 Cols: Taoscan Execution Ticket */}
+        <form
+          onSubmit={runCheck}
+          className="lg:col-span-8 terminal-panel overflow-hidden flex flex-col justify-between"
+        >
+          {/* Ticket Top Bar */}
+          <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-white/[0.015]">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="size-4 text-mint" strokeWidth={1.75} />
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-white">
+                Pre-Trade Arbiter Ticket
+              </span>
+            </div>
+
+            {/* Segmented BUY / SELL Tabs */}
+            <div className="inline-flex items-center rounded-lg border border-white/[0.08] bg-[#08090B] p-0.5">
+              {(["buy", "sell"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSide(s)}
+                  className={cn(
+                    "rounded-md px-3.5 py-1 font-mono text-[11px] font-semibold uppercase transition-colors cursor-pointer",
+                    side === s
+                      ? s === "buy"
+                        ? "bg-emerald-400 text-[#090A0D]"
+                        : "bg-rose-400 text-[#090A0D]"
+                      : "text-fg-2 hover:text-white"
+                  )}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 space-y-4">
+            {/* Quick Token Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-wider text-fg-3 mr-1">
+                  TOKENS:
+                </span>
+                {QUICK_TOKENS.map((qt) => (
+                  <button
+                    key={qt.label}
+                    type="button"
+                    onClick={() => setToken(qt.value)}
+                    className={cn(
+                      "rounded-md px-2.5 py-1 font-mono text-[11px] font-medium border transition-colors cursor-pointer",
+                      token === qt.value
+                        ? "bg-[#F4F5F7] text-[#090A0D] border-white font-semibold"
+                        : "bg-[#090B0F] border-white/[0.09] text-fg-2 hover:text-white"
+                    )}
+                  >
+                    {qt.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1">
+                {USD_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setSizeUsd(preset)}
+                    className={cn(
+                      "rounded px-2 py-0.5 font-mono text-[10.5px] border transition-colors cursor-pointer num",
+                      sizeUsd === preset
+                        ? "border-white/30 bg-white/10 text-white"
+                        : "border-white/[0.07] bg-transparent text-fg-3 hover:text-white"
+                    )}
+                  >
+                    ${Number(preset) >= 1000 ? `${Number(preset) / 1000}k` : preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Primary Inputs */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="sm:col-span-6 space-y-1.5">
+                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+                  Solana Ticker or Mint Address
+                </label>
                 <input
                   type="text"
-                  value={wallet}
-                  onChange={(e) => setWallet(e.target.value)}
-                  placeholder="Paste Solana address or connect Phantom..."
-                  className="flex-1 h-10 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-white placeholder:text-fg-3 outline-none focus:border-electric font-mono"
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder="JUP, BONK, or Solana mint..."
+                  className="terminal-input w-full h-10 rounded-lg px-3 text-sm font-mono placeholder:text-fg-3 outline-none"
                 />
-                <button
-                  type="button"
-                  onClick={handleConnectPhantom}
-                  className="glass-pill inline-flex items-center gap-1.5 rounded-xl px-3 h-10 text-xs text-white hover:bg-white/10 shrink-0 cursor-pointer"
+              </div>
+
+              <div className="sm:col-span-3 space-y-1.5">
+                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+                  Size (USD)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={sizeUsd}
+                  onChange={(e) => setSizeUsd(e.target.value)}
+                  className="terminal-input w-full h-10 rounded-lg px-3 text-sm font-mono outline-none num"
+                />
+              </div>
+
+              <div className="sm:col-span-3 space-y-1.5">
+                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+                  Agent Identity
+                </label>
+                <select
+                  value={agentId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setAgentId(id);
+                    const found = agents.find((a) => a.id === id);
+                    if (found) setMandate(found.mandate);
+                  }}
+                  className="terminal-input w-full h-10 rounded-lg px-3 text-xs font-mono outline-none"
                 >
-                  <Wallet className="size-3.5 text-purple-400" />
-                  <span>Phantom</span>
-                </button>
+                  {agents.length === 0 ? (
+                    <option value="">Default Agent</option>
+                  ) : (
+                    agents.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name} ({a.kind})
+                      </option>
+                    ))
+                  )}
+                </select>
               </div>
-              {walletMsg && <p className="text-[11px] text-fg-2 mt-1">{walletMsg}</p>}
             </div>
 
-            <div className="sm:col-span-6">
-              <label className="block text-[11px] text-fg-3 mb-1">Agent / Trade Rationale (Optional)</label>
-              <input
-                type="text"
-                value={rationale}
-                onChange={(e) => setRationale(e.target.value)}
-                placeholder="e.g. Breakout above 4H range on rising DEX volume"
-                className="w-full h-10 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-white placeholder:text-fg-3 outline-none focus:border-electric"
-              />
+            {/* Wallet & Rationale */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+              <div className="sm:col-span-6 space-y-1.5">
+                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+                  Optional Wallet Address (R9 Position Cap)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={wallet}
+                    onChange={(e) => setWallet(e.target.value)}
+                    placeholder="Solana address or Phantom..."
+                    className="terminal-input flex-1 h-10 rounded-lg px-3 text-xs font-mono placeholder:text-fg-3 outline-none min-w-0"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleConnectPhantom}
+                    className="glass-pill inline-flex items-center gap-1.5 rounded-lg px-3 h-10 text-xs font-medium text-white hover:bg-white/[0.06] shrink-0 cursor-pointer"
+                  >
+                    <Wallet className="size-3.5 text-mint" strokeWidth={1.75} />
+                    <span>Phantom</span>
+                  </button>
+                </div>
+                {walletMsg && (
+                  <p className="font-mono text-[10.5px] text-mint">{walletMsg}</p>
+                )}
+              </div>
+
+              <div className="sm:col-span-6 space-y-1.5">
+                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+                  Agent / Trade Rationale (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={rationale}
+                  onChange={(e) => setRationale(e.target.value)}
+                  placeholder="Breakout above 4H range on rising DEX volume"
+                  className="terminal-input w-full h-10 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Collapsible Mandate Sliders */}
+            <div className="rounded-xl border border-white/[0.08] bg-[#090B0F]">
+              <button
+                type="button"
+                onClick={() => setShowMandate((v) => !v)}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 font-mono text-[11px] uppercase tracking-wider text-fg-2 hover:text-white cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <SlidersHorizontal className="size-3.5 text-mint" strokeWidth={1.75} />
+                  <span>Live Mandate Thresholds (Adjust &amp; Re-run)</span>
+                </span>
+                {showMandate ? (
+                  <ChevronUp className="size-3.5" />
+                ) : (
+                  <ChevronDown className="size-3.5" />
+                )}
+              </button>
+
+              {showMandate && (
+                <div className="border-t border-white/[0.08] p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                  <div>
+                    <div className="flex justify-between mb-1.5 font-mono text-[11px]">
+                      <span className="text-fg-2">Min Liquidity</span>
+                      <span className="text-white num">
+                        {formatUsd(mandate.minLiquidityUsd, { compact: true })}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={10000}
+                      max={500000}
+                      step={10000}
+                      value={mandate.minLiquidityUsd}
+                      onChange={(e) =>
+                        setMandate((m) => ({
+                          ...m,
+                          minLiquidityUsd: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full accent-[#2DD4BF]"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between mb-1.5 font-mono text-[11px]">
+                      <span className="text-fg-2">Max Slippage</span>
+                      <span className="text-white num">{mandate.maxSlippagePct}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={15}
+                      step={0.5}
+                      value={mandate.maxSlippagePct}
+                      onChange={(e) =>
+                        setMandate((m) => ({
+                          ...m,
+                          maxSlippagePct: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full accent-[#2DD4BF]"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between mb-1.5 font-mono text-[11px]">
+                      <span className="text-fg-2">Max Top-10</span>
+                      <span className="text-white num">{mandate.maxTop10HolderPct}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={20}
+                      max={90}
+                      step={5}
+                      value={mandate.maxTop10HolderPct}
+                      onChange={(e) =>
+                        setMandate((m) => ({
+                          ...m,
+                          maxTop10HolderPct: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full accent-[#2DD4BF]"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between mb-1.5 font-mono text-[11px]">
+                      <span className="text-fg-2">Max Position</span>
+                      <span className="text-white num">{mandate.maxPositionPct}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={5}
+                      max={50}
+                      step={5}
+                      value={mandate.maxPositionPct}
+                      onChange={(e) =>
+                        setMandate((m) => ({
+                          ...m,
+                          maxPositionPct: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full accent-[#2DD4BF]"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Collapsible Live Mandate Sliders */}
-          <div className="rounded-2xl border border-white/10 bg-white/[0.02]">
-            <button
-              type="button"
-              onClick={() => setShowMandate((v) => !v)}
-              className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-medium text-fg-2 hover:text-white cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="size-3.5 text-electric" />
-                Live Mandate Thresholds (Adjust &amp; Re-run)
-              </span>
-              {showMandate ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
-            </button>
-
-            {showMandate && (
-              <div className="border-t border-white/10 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="text-fg-2">Min Liquidity</span>
-                    <span className="text-white num">{formatUsd(mandate.minLiquidityUsd, { compact: true })}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={10000}
-                    max={500000}
-                    step={10000}
-                    value={mandate.minLiquidityUsd}
-                    onChange={(e) =>
-                      setMandate((m) => ({ ...m, minLiquidityUsd: Number(e.target.value) }))
-                    }
-                    className="w-full accent-[#2F6BFF]"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="text-fg-2">Max Slippage</span>
-                    <span className="text-white num">{mandate.maxSlippagePct}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={1}
-                    max={15}
-                    step={0.5}
-                    value={mandate.maxSlippagePct}
-                    onChange={(e) =>
-                      setMandate((m) => ({ ...m, maxSlippagePct: Number(e.target.value) }))
-                    }
-                    className="w-full accent-[#2F6BFF]"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="text-fg-2">Max Top-10 Holders</span>
-                    <span className="text-white num">{mandate.maxTop10HolderPct}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={20}
-                    max={90}
-                    step={5}
-                    value={mandate.maxTop10HolderPct}
-                    onChange={(e) =>
-                      setMandate((m) => ({ ...m, maxTop10HolderPct: Number(e.target.value) }))
-                    }
-                    className="w-full accent-[#2F6BFF]"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="text-fg-2">Max Wallet Position</span>
-                    <span className="text-white num">{mandate.maxPositionPct}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={5}
-                    max={50}
-                    step={5}
-                    value={mandate.maxPositionPct}
-                    onChange={(e) =>
-                      setMandate((m) => ({ ...m, maxPositionPct: Number(e.target.value) }))
-                    }
-                    className="w-full accent-[#2F6BFF]"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] text-fg-3">
-              Every verdict emits a chained SHA-256 receipt stamped with live Solana slot. Data by Coingecko API.
+          {/* Ticket Submit Bar */}
+          <div className="px-4 sm:px-5 py-3.5 border-t border-white/[0.08] bg-white/[0.015] flex flex-wrap items-center justify-between gap-3">
+            <span className="font-mono text-[10.5px] text-fg-3">
+              SHA-256 receipt + Solana slot · Data by Coingecko API
             </span>
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              className="group btn-machined inline-flex items-center gap-2.5 rounded-full pl-5 pr-1.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
-              {loading ? <RefreshCw className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
-              <span>{loading ? "Evaluating Rules..." : "Run Arbiter Check"}</span>
+              <span>{loading ? "Evaluating R1–R11..." : "Run Arbiter Check"}</span>
+              <span className="size-6 rounded-full bg-[#090A0D] text-white inline-flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5">
+                {loading ? (
+                  <RefreshCw className="size-3 animate-spin" />
+                ) : (
+                  <ArrowRight className="size-3" strokeWidth={2} />
+                )}
+              </span>
             </button>
           </div>
         </form>
-      </GlassCard>
+
+        {/* Right 4 Cols: Signature AXON Pure-White Policy Regime Anchor Card */}
+        <div className="lg:col-span-4 axon-white-card p-5 flex flex-col justify-between gap-5">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold tracking-tight text-[#090A0D]">
+                Policy Regime
+              </span>
+              <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#525866]">
+                {anchorReceipt ? anchorReceipt.token?.symbol || anchorReceipt.intent.token : "MANDATE"}
+              </span>
+            </div>
+
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="font-mono text-3xl font-semibold tracking-tight text-[#090A0D] num">
+                {anchorPassed}
+                <span className="text-lg font-medium text-[#525866]">/{anchorTotal}</span>
+              </div>
+              <div className="font-mono text-base font-semibold text-[#090A0D] num">
+                {anchorPct}%
+              </div>
+            </div>
+
+            {/* 30-Bar AXON Segmented Vertical Tick Meter */}
+            <div className="grid grid-cols-30 gap-[2px] h-7" aria-hidden="true">
+              {Array.from({ length: 30 }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={cn(
+                    "rounded-[1.5px]",
+                    idx < filledTicks ? "bg-[#090A0D]" : "bg-[#D5D9E0]"
+                  )}
+                />
+              ))}
+            </div>
+
+            {/* 4 Tabular Mono Policy Threshold Rows */}
+            <div className="space-y-2.5 pt-1 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#474D59]">
+                  <span className="w-[2px] h-3.5 bg-[#090A0D] rounded-full" />
+                  <span>Min Liquidity</span>
+                </span>
+                <span className="font-mono font-semibold text-[#090A0D] num">
+                  {formatUsd(mandate.minLiquidityUsd, { compact: true })}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#474D59]">
+                  <span className="w-[2px] h-3.5 bg-[#6E7585] rounded-full" />
+                  <span>Max Slippage</span>
+                </span>
+                <span className="font-mono font-semibold text-[#090A0D] num">
+                  {mandate.maxSlippagePct}%
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#474D59]">
+                  <span className="w-[2px] h-3.5 bg-[#9AA1B0] rounded-full" />
+                  <span>Max Top-10 Cap</span>
+                </span>
+                <span className="font-mono font-semibold text-[#090A0D] num">
+                  {mandate.maxTop10HolderPct}%
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#474D59]">
+                  <span className="w-[2px] h-3.5 bg-[#C5CAD4] rounded-full" />
+                  <span>Max Wallet Cap</span>
+                </span>
+                <span className="font-mono font-semibold text-[#090A0D] num">
+                  {mandate.maxPositionPct}%
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {anchorReceipt ? (
+            <Link
+              href={`/verify/${anchorReceipt.id}`}
+              className="w-full rounded-xl bg-[#272A30] hover:bg-[#14161A] text-white py-2.5 px-4 text-xs font-medium text-center transition-colors"
+            >
+              Inspect Receipt {anchorReceipt.id.slice(0, 12)}…
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowMandate((v) => !v)}
+              className="w-full rounded-xl bg-[#272A30] hover:bg-[#14161A] text-white py-2.5 px-4 text-xs font-medium text-center transition-colors cursor-pointer"
+            >
+              {showMandate ? "Hide Mandate Sliders" : "Tune Policy Regime"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Inline Loading Skeleton */}
+      {loading && (
+        <div className="terminal-panel p-5 space-y-3">
+          <div className="flex justify-between">
+            <div className="skeleton h-5 w-48 rounded" />
+            <div className="skeleton h-5 w-24 rounded" />
+          </div>
+          <div className="skeleton h-16 w-full rounded-lg" />
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="skeleton h-14 rounded-lg" />
+            <div className="skeleton h-14 rounded-lg" />
+            <div className="skeleton h-14 rounded-lg" />
+            <div className="skeleton h-14 rounded-lg" />
+          </div>
+        </div>
+      )}
 
       {error && (
-        <div className="rounded-2xl border border-coral/35 bg-coral/10 px-4 py-3 text-xs text-coral">
+        <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-3 text-xs font-mono text-rose-300">
           {error}
         </div>
       )}
 
       {signalNotice && (
-        <div className="rounded-2xl border border-mint/35 bg-mint/10 px-4 py-3 text-xs text-mint">
+        <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-4 py-3 text-xs font-mono text-emerald-300">
           {signalNotice}
         </div>
       )}
 
-      {receipt && (
+      {!loading && receipt && (
         <ReceiptView
           receipt={receipt}
           onPublishSignal={handlePublishSignal}
@@ -403,7 +723,15 @@ export default function DashboardPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="py-12 text-center text-xs text-fg-2">Loading Arbiter Console…</div>
+        <div className="space-y-4 max-w-[1200px]">
+          <div className="skeleton h-8 w-44 rounded" />
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
+            <div className="skeleton h-28 rounded-2xl" />
+            <div className="skeleton h-28 rounded-2xl" />
+            <div className="skeleton h-28 rounded-2xl" />
+            <div className="skeleton h-28 rounded-2xl" />
+          </div>
+        </div>
       }
     >
       <ArbiterConsoleInner />

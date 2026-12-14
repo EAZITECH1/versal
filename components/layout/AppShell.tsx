@@ -24,7 +24,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isStandalone) {
     return (
-      <div className="min-h-screen w-full bg-[#060913] text-white selection:bg-electric selection:text-white overflow-x-hidden">
+      <div className="min-h-[100dvh] w-full bg-[#08090B] text-[#F4F5F7] selection:bg-electric selection:text-white overflow-x-hidden">
         {children}
       </div>
     );
@@ -32,28 +32,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SearchContext.Provider value={{ query, setQuery }}>
-      <div className="app-bg grain flex h-screen w-screen overflow-hidden text-fg">
+      <div className="app-bg grain flex h-[100dvh] w-screen overflow-hidden text-fg">
         <Sidebar />
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#08090B]">
           <Topbar
             searchQuery={query}
             onSearchChange={setQuery}
             onOpenMobileAI={() => setMobileAIOpen(true)}
           />
-          <main className="scroll-panel flex-1 overflow-y-auto px-3.5 sm:px-6 pb-8 pt-2 min-w-0">
+          <main className="scroll-panel flex-1 overflow-y-auto px-3.5 sm:px-6 pb-10 pt-3 min-w-0">
             {children}
           </main>
         </div>
 
-        <div className="hidden xl:block w-[356px] shrink-0 p-4 pl-0">
+        <div className="hidden xl:flex w-[348px] shrink-0 border-l border-white/[0.07] bg-[#0B0C10]">
           <AIPanel />
         </div>
 
         <Dialog open={mobileAIOpen} onOpenChange={setMobileAIOpen}>
           <SheetContent>
             <DialogTitle className="sr-only">Versal AI Partner</DialogTitle>
-            <AIPanel onClose={() => setMobileAIOpen(false)} />
+            <AIPanel onClose={() => setMobileAIOpen(false)} className="rounded-2xl border border-white/[0.08]" />
           </SheetContent>
         </Dialog>
       </div>

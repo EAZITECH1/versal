@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CheckCircle2, XOctagon, ShieldAlert, ArrowLeft, Database } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { GlassCard } from "@/components/GlassCard";
 import { ReceiptView } from "@/components/arbiter/ReceiptView";
 import { verifyReceiptInBrowser } from "@/lib/arbiter/verify-client";
 import { cn } from "@/lib/utils";
@@ -62,13 +61,13 @@ export default function PublicVerifyPage() {
   const mem0MatchesLive = Boolean(mem0Verification?.matched && verification?.valid && !tampered);
 
   return (
-    <div className="min-h-screen bg-[#060913] text-white px-4 sm:px-6 py-8">
+    <div className="min-h-[100dvh] obsidian-grid text-[#F4F5F7] px-4 sm:px-6 py-8">
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
           <Logo markSize={28} />
           <Link
             href="/dashboard"
-            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs text-white hover:bg-white/10"
+            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 font-mono text-xs text-white hover:bg-white/[0.06]"
           >
             <ArrowLeft className="size-3.5" />
             <span>Arbiter Console</span>
@@ -76,103 +75,108 @@ export default function PublicVerifyPage() {
         </div>
 
         {loading ? (
-          <GlassCard className="p-8 text-center text-xs text-fg-2">
-            Fetching receipt and verifying SHA-256 hash + Mem0 record…
-          </GlassCard>
+          <div className="terminal-panel p-6 space-y-3">
+            <div className="skeleton h-6 w-64 rounded" />
+            <div className="skeleton h-20 w-full rounded-lg" />
+          </div>
         ) : error || !receipt ? (
-          <GlassCard className="p-8 text-center text-xs text-coral">
+          <div className="terminal-panel p-8 text-center font-mono text-xs text-rose-300 border-rose-400/35">
             {error || "Receipt not found."}
-          </GlassCard>
+          </div>
         ) : (
           <>
-            <GlassCard
-              className={cn(
-                "p-5 space-y-3 border",
-                verification?.valid ? "border-mint/40 bg-mint/[0.06]" : "border-coral/45 bg-coral/[0.08]"
-              )}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  {verification?.valid ? (
-                    <CheckCircle2 className="size-6 text-mint" />
-                  ) : (
-                    <XOctagon className="size-6 text-coral" />
-                  )}
-                  <div>
-                    <h1 className="text-base sm:text-lg font-semibold text-white">
-                      {verification?.valid
-                        ? "HASH VERIFIED IN BROWSER (UNALTERED)"
-                        : "TAMPER DETECTED — HASH MISMATCH"}
-                    </h1>
-                    <p className="text-xs text-fg-2">
-                      Recomputed client-side via WebCrypto SHA-256 · Chain integrity:{" "}
-                      <strong className="text-white">
-                        {chainValid ? "Linked to previous receipt" : "Broken link"}
-                      </strong>
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={toggleTamperTest}
-                  className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs text-amber-300 hover:bg-amber-400/10 cursor-pointer"
-                >
-                  <ShieldAlert className="size-3.5" />
-                  <span>{tampered ? "Restore Original Receipt" : "Run Tamper Test"}</span>
-                </button>
-              </div>
-
-              {/* Mem0 Cross-Check Banner */}
+            <div className="double-bezel">
               <div
                 className={cn(
-                  "rounded-xl border p-3 flex flex-wrap items-center justify-between gap-2 text-xs",
-                  mem0MatchesLive
-                    ? "border-purple-400/35 bg-purple-500/10 text-purple-100"
-                    : "border-coral/40 bg-coral/10 text-coral"
+                  "double-bezel-core p-5 space-y-3.5 border",
+                  verification?.valid
+                    ? "border-emerald-400/35 bg-emerald-500/[0.04]"
+                    : "border-rose-400/40 bg-rose-500/[0.06]"
                 )}
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <Database className="size-4 shrink-0 text-purple-300" />
-                  <span className="font-semibold">
-                    {tampered
-                      ? "Mem0 Record Cross-Check: MISMATCH (TAMPERED)"
-                      : mem0Verification?.matched
-                      ? `Mem0 Record Verified (${mem0Verification.backend})`
-                      : "Mem0 Record Unverified"}
-                  </span>
-                  <span className="text-[11px] opacity-80 truncate">
-                    {tampered
-                      ? "Computed hash no longer matches the receipt_hash stored in Mem0."
-                      : mem0Verification?.detail}
-                  </span>
-                </div>
-                {mem0Verification?.memoryId && (
-                  <code className="font-mono text-[10px] rounded bg-black/30 px-2 py-0.5 text-white/90">
-                    {mem0Verification.memoryId}
-                  </code>
-                )}
-              </div>
-
-              {verification && (
-                <div className="rounded-xl border border-white/10 bg-[#060913]/80 p-3 font-mono text-[11px] space-y-1 break-all">
-                  <div>
-                    <span className="text-fg-3">Stored Hash:   </span>
-                    <span className="text-white">{verification.storedHash}</span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    {verification?.valid ? (
+                      <CheckCircle2 className="size-6 text-emerald-300 shrink-0" />
+                    ) : (
+                      <XOctagon className="size-6 text-rose-300 shrink-0" />
+                    )}
+                    <div>
+                      <h1 className="font-mono text-sm sm:text-base font-semibold text-white tracking-tight">
+                        {verification?.valid
+                          ? "HASH VERIFIED IN BROWSER (UNALTERED)"
+                          : "TAMPER DETECTED — HASH MISMATCH"}
+                      </h1>
+                      <p className="text-xs text-fg-2">
+                        Recomputed client-side via WebCrypto SHA-256 · Chain integrity:{" "}
+                        <strong className="text-white">
+                          {chainValid ? "Linked to previous receipt" : "Broken link"}
+                        </strong>
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-fg-3">Computed Hash: </span>
-                    <span className={verification.valid ? "text-mint" : "text-coral"}>
-                      {verification.computedHash}
+
+                  <button
+                    type="button"
+                    onClick={toggleTamperTest}
+                    className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-xs text-amber-300 hover:bg-amber-400/10 cursor-pointer"
+                  >
+                    <ShieldAlert className="size-3.5" />
+                    <span>{tampered ? "Restore Original Receipt" : "Run Tamper Test"}</span>
+                  </button>
+                </div>
+
+                {/* Mem0 Cross-Check Banner */}
+                <div
+                  className={cn(
+                    "rounded-xl border p-3 flex flex-wrap items-center justify-between gap-2 text-xs",
+                    mem0MatchesLive
+                      ? "border-sky-400/35 bg-sky-500/10 text-sky-100"
+                      : "border-rose-400/40 bg-rose-500/10 text-rose-300"
+                  )}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Database className="size-4 shrink-0 text-sky-300" />
+                    <span className="font-mono font-semibold">
+                      {tampered
+                        ? "Mem0 Record Cross-Check: MISMATCH (TAMPERED)"
+                        : mem0Verification?.matched
+                        ? `Mem0 Record Verified (${mem0Verification.backend})`
+                        : "Mem0 Record Unverified"}
+                    </span>
+                    <span className="text-[11px] opacity-85 truncate">
+                      {tampered
+                        ? "Computed hash no longer matches the receipt_hash stored in Mem0."
+                        : mem0Verification?.detail}
                     </span>
                   </div>
-                  <div>
-                    <span className="text-fg-3">Prev Hash:     </span>
-                    <span className="text-fg-2">{receipt.prevHash}</span>
-                  </div>
+                  {mem0Verification?.memoryId && (
+                    <code className="font-mono text-[10px] rounded bg-black/40 border border-white/10 px-2 py-0.5 text-white/90">
+                      {mem0Verification.memoryId}
+                    </code>
+                  )}
                 </div>
-              )}
-            </GlassCard>
+
+                {verification && (
+                  <div className="rounded-xl border border-white/[0.08] bg-[#08090B] p-3.5 font-mono text-[11px] space-y-1 break-all">
+                    <div>
+                      <span className="text-fg-3">Stored Hash:   </span>
+                      <span className="text-white">{verification.storedHash}</span>
+                    </div>
+                    <div>
+                      <span className="text-fg-3">Computed Hash: </span>
+                      <span className={verification.valid ? "text-emerald-300" : "text-rose-300"}>
+                        {verification.computedHash}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-fg-3">Prev Hash:     </span>
+                      <span className="text-fg-2">{receipt.prevHash}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
 
             <ReceiptView
               receipt={

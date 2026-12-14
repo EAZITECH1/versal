@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { Terminal, RefreshCw, CheckCircle2, XOctagon, Clock, Plus } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { CandlestickChart } from "@/components/cards/CandlestickChart";
 import { formatUsd, cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/time";
@@ -15,7 +14,6 @@ export default function SignalsPage() {
   const [loading, setLoading] = React.useState(true);
   const [settlingId, setSettlingId] = React.useState<string | null>(null);
 
-  // Quick arbiter-gated signal creation
   const [token, setToken] = React.useState("JUP");
   const [targetPct, setTargetPct] = React.useState("8");
   const [stopPct, setStopPct] = React.useState("5");
@@ -31,7 +29,9 @@ export default function SignalsPage() {
         const data = await res.json();
         const list: Signal[] = data.signals || [];
         setSignals(list);
-        setSelected((prev) => (prev ? list.find((s) => s.id === prev.id) || list[0] || null : list[0] || null));
+        setSelected((prev) =>
+          prev ? list.find((s) => s.id === prev.id) || list[0] || null : list[0] || null
+        );
       }
     } finally {
       setLoading(false);
@@ -94,65 +94,78 @@ export default function SignalsPage() {
   };
 
   return (
-    <div className="space-y-5 max-w-5xl">
+    <div className="space-y-5 max-w-[1200px]">
       <div>
-        <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight flex items-center gap-2">
-          <Terminal className="size-6 text-electric" />
+        <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-fg-3">
+          [ ARBITER-GATED SIGNALS ]
+        </div>
+        <h1 className="text-2xl font-medium text-white tracking-tight mt-0.5 flex items-center gap-2">
+          <Terminal className="size-5 text-mint" strokeWidth={1.75} />
           <span>Verified Signals</span>
         </h1>
         <p className="text-xs sm:text-sm text-fg-2 mt-0.5">
-          Every signal must pass the Versal Arbiter first, then settles objectively against CoinGecko pool OHLCV candles and writes its post-mortem to Mem0.
+          Every signal must pass the Versal Arbiter first, then settles against CoinGecko pool OHLCV candles and writes its post-mortem to Mem0.
         </p>
       </div>
 
       {/* Create Arbiter-Gated Signal */}
-      <GlassCard className="p-4 sm:p-5 space-y-3">
-        <div className="text-xs font-semibold text-white">Register Arbiter-Gated 24h LONG Signal</div>
+      <div className="terminal-panel p-4 sm:p-5 space-y-3">
+        <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
+          Register Arbiter-Gated 24h LONG Signal
+        </div>
         <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-          <div className="sm:col-span-3">
-            <label className="block text-[11px] text-fg-3 mb-1">Solana Token / Mint</label>
+          <div className="sm:col-span-3 space-y-1.5">
+            <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+              Solana Token / Mint
+            </label>
             <input
               type="text"
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              className="w-full h-9 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-white outline-none focus:border-electric"
+              className="terminal-input w-full h-9 rounded-lg px-3 text-xs font-mono outline-none"
             />
           </div>
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] text-fg-3 mb-1">Target (+%)</label>
+          <div className="sm:col-span-2 space-y-1.5">
+            <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+              Target (+%)
+            </label>
             <input
               type="number"
               min="1"
               value={targetPct}
               onChange={(e) => setTargetPct(e.target.value)}
-              className="w-full h-9 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-white outline-none focus:border-electric num"
+              className="terminal-input w-full h-9 rounded-lg px-3 text-xs font-mono outline-none num"
             />
           </div>
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] text-fg-3 mb-1">Stop (-%)</label>
+          <div className="sm:col-span-2 space-y-1.5">
+            <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+              Stop (-%)
+            </label>
             <input
               type="number"
               min="1"
               value={stopPct}
               onChange={(e) => setStopPct(e.target.value)}
-              className="w-full h-9 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-white outline-none focus:border-electric num"
+              className="terminal-input w-full h-9 rounded-lg px-3 text-xs font-mono outline-none num"
             />
           </div>
-          <div className="sm:col-span-3">
-            <label className="block text-[11px] text-fg-3 mb-1">Thesis</label>
+          <div className="sm:col-span-3 space-y-1.5">
+            <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+              Thesis
+            </label>
             <input
               type="text"
               value={thesis}
               onChange={(e) => setThesis(e.target.value)}
               placeholder="Volume expansion above VWAP"
-              className="w-full h-9 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-white placeholder:text-fg-3 outline-none focus:border-electric"
+              className="terminal-input w-full h-9 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
             />
           </div>
           <div className="sm:col-span-2">
             <button
               type="submit"
               disabled={creating}
-              className="btn-primary w-full h-9 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="btn-machined w-full h-9 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               <Plus className="size-3.5" />
               <span>{creating ? "Checking..." : "Publish"}</span>
@@ -162,18 +175,18 @@ export default function SignalsPage() {
         {formMsg && (
           <div
             className={cn(
-              "rounded-xl px-3 py-2 text-xs border",
+              "rounded-xl px-3.5 py-2 font-mono text-xs border",
               formMsg.ok
-                ? "border-mint/30 bg-mint/10 text-mint"
-                : "border-coral/35 bg-coral/10 text-coral"
+                ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
+                : "border-rose-400/35 bg-rose-500/10 text-rose-300"
             )}
           >
             {formMsg.text}
           </div>
         )}
-      </GlassCard>
+      </div>
 
-      {/* Chart for Selected Signal or Default JUP */}
+      {/* Candlestick OHLCV Chart */}
       <CandlestickChart
         token={selected?.mint || "JUP"}
         pool={selected?.pool}
@@ -184,119 +197,123 @@ export default function SignalsPage() {
       />
 
       {/* Signal Ledger */}
-      <GlassCard className="p-4 sm:p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-white">Signal Ledger ({signals.length})</h2>
+      <div className="terminal-panel overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between bg-white/[0.015]">
+          <h2 className="font-mono text-xs uppercase tracking-wider font-semibold text-white">
+            Signal Ledger ({signals.length})
+          </h2>
           <button
             type="button"
             onClick={loadSignals}
-            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-fg-2 hover:text-white cursor-pointer"
+            className="glass-pill inline-flex items-center gap-1.5 rounded-lg px-3 py-1 font-mono text-[11px] text-fg-2 hover:text-white cursor-pointer"
           >
             <RefreshCw className={cn("size-3", loading && "animate-spin")} />
             <span>Refresh</span>
           </button>
         </div>
 
-        {signals.length === 0 ? (
-          <p className="text-xs text-fg-3 py-6 text-center">
-            No verified signals yet. Publish one above or from the Arbiter Console.
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {signals.map((s) => {
-              const isSelected = selected?.id === s.id;
-              return (
-                <div
-                  key={s.id}
-                  onClick={() => setSelected(s)}
-                  className={cn(
-                    "rounded-2xl border p-4 transition-colors cursor-pointer space-y-2.5",
-                    isSelected
-                      ? "border-electric/50 bg-electric/[0.06]"
-                      : "border-white/10 bg-white/[0.02] hover:bg-white/[0.04]"
-                  )}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-white">{s.symbol}</span>
-                      <span className="rounded-full bg-mint/15 text-mint px-2 py-0.5 text-[10px] font-semibold">
-                        LONG
-                      </span>
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold border",
-                          s.outcome === "TARGET_HIT"
-                            ? "border-mint/40 bg-mint/15 text-mint"
-                            : s.outcome === "OPEN"
-                            ? "border-electric/40 bg-electric/15 text-blue-300"
-                            : "border-coral/40 bg-coral/15 text-coral"
-                        )}
-                      >
-                        {s.outcome === "TARGET_HIT" ? (
-                          <CheckCircle2 className="size-3" />
-                        ) : s.outcome === "OPEN" ? (
-                          <Clock className="size-3" />
-                        ) : (
-                          <XOctagon className="size-3" />
-                        )}
-                        {s.outcome.replace("_", " ")}
-                        {typeof s.pnlPct === "number" ? ` (${s.pnlPct >= 0 ? "+" : ""}${s.pnlPct}%)` : ""}
-                      </span>
-                      <span className="text-[11px] text-fg-3">{timeAgo(s.createdAt)}</span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Link
-                        href={`/verify/${s.receiptId}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="glass-pill rounded-full px-2.5 py-1 text-[10px] text-white hover:bg-white/10"
-                      >
-                        Receipt {s.receiptId.slice(0, 12)}…
-                      </Link>
-                      {s.outcome === "OPEN" && (
-                        <button
-                          type="button"
-                          disabled={settlingId === s.id}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSettle(s.id);
-                          }}
-                          className="btn-primary rounded-full px-3 py-1 text-[10px] font-semibold disabled:opacity-50 cursor-pointer"
+        <div className="p-4 sm:p-5">
+          {signals.length === 0 ? (
+            <p className="font-mono text-xs text-fg-3 py-8 text-center">
+              No verified signals yet. Publish one above or from the Arbiter Console.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {signals.map((s) => {
+                const isSelected = selected?.id === s.id;
+                return (
+                  <div
+                    key={s.id}
+                    onClick={() => setSelected(s)}
+                    className={cn(
+                      "rounded-xl border p-4 transition-colors cursor-pointer space-y-2.5",
+                      isSelected
+                        ? "border-white/30 bg-white/[0.04]"
+                        : "border-white/[0.08] bg-[#090B0F] hover:bg-white/[0.025]"
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-semibold text-white">{s.symbol}</span>
+                        <span className="rounded border border-emerald-400/30 bg-emerald-500/10 text-emerald-300 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold">
+                          LONG
+                        </span>
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[10px] font-semibold border",
+                            s.outcome === "TARGET_HIT"
+                              ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
+                              : s.outcome === "OPEN"
+                              ? "border-sky-400/35 bg-sky-500/10 text-sky-300"
+                              : "border-rose-400/35 bg-rose-500/10 text-rose-300"
+                          )}
                         >
-                          {settlingId === s.id ? "Checking OHLCV..." : "Settle Now (OHLCV)"}
-                        </button>
-                      )}
+                          {s.outcome === "TARGET_HIT" ? (
+                            <CheckCircle2 className="size-3" />
+                          ) : s.outcome === "OPEN" ? (
+                            <Clock className="size-3" />
+                          ) : (
+                            <XOctagon className="size-3" />
+                          )}
+                          {s.outcome.replace("_", " ")}
+                          {typeof s.pnlPct === "number" ? ` (${s.pnlPct >= 0 ? "+" : ""}${s.pnlPct}%)` : ""}
+                        </span>
+                        <span className="font-mono text-[11px] text-fg-3">{timeAgo(s.createdAt)}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/verify/${s.receiptId}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="glass-pill rounded-lg px-2.5 py-1 font-mono text-[10px] text-white hover:bg-white/[0.08]"
+                        >
+                          Receipt {s.receiptId.slice(0, 12)}…
+                        </Link>
+                        {s.outcome === "OPEN" && (
+                          <button
+                            type="button"
+                            disabled={settlingId === s.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSettle(s.id);
+                            }}
+                            className="btn-machined rounded-lg px-3 py-1 font-mono text-[10px] font-semibold disabled:opacity-50 cursor-pointer"
+                          >
+                            {settlingId === s.id ? "Checking OHLCV..." : "Settle Now (OHLCV)"}
+                          </button>
+                        )}
+                      </div>
                     </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-xs font-mono">
+                      <div>
+                        <span className="text-fg-3">ENTRY: </span>
+                        <span className="text-white num font-medium">{formatUsd(s.entry)}</span>
+                      </div>
+                      <div>
+                        <span className="text-fg-3">TARGET: </span>
+                        <span className="text-emerald-300 num font-medium">{formatUsd(s.target)}</span>
+                      </div>
+                      <div>
+                        <span className="text-fg-3">STOP: </span>
+                        <span className="text-rose-300 num font-medium">{formatUsd(s.stop)}</span>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-fg-2">{s.thesis}</p>
+
+                    {s.postMortem && (
+                      <div className="rounded-lg border border-sky-400/25 bg-sky-500/10 p-2.5 text-[11px] text-white/90">
+                        <strong className="font-mono text-sky-300">Mem0 Post-Mortem:</strong> {s.postMortem}
+                      </div>
+                    )}
                   </div>
-
-                  <div className="grid grid-cols-3 gap-2 text-xs">
-                    <div>
-                      <span className="text-fg-3">Entry: </span>
-                      <span className="text-white num font-medium">{formatUsd(s.entry)}</span>
-                    </div>
-                    <div>
-                      <span className="text-fg-3">Target: </span>
-                      <span className="text-mint num font-medium">{formatUsd(s.target)}</span>
-                    </div>
-                    <div>
-                      <span className="text-fg-3">Stop: </span>
-                      <span className="text-coral num font-medium">{formatUsd(s.stop)}</span>
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-fg-2">{s.thesis}</p>
-
-                  {s.postMortem && (
-                    <div className="rounded-xl border border-purple-400/25 bg-purple-500/10 p-2.5 text-[11px] text-white/90">
-                      <strong className="text-purple-300">Mem0 Post-Mortem:</strong> {s.postMortem}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </GlassCard>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

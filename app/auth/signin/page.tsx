@@ -18,34 +18,41 @@ function SignInContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#05060D] text-white flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-[390px] text-center space-y-6">
-        <Link href="/" className="inline-flex items-center gap-2.5">
-          <LogoMark size={32} id="signinLogoMark" />
-          <span className="text-[18px] font-semibold tracking-tight text-white">
-            Versal
-          </span>
-        </Link>
+    <div className="min-h-[100dvh] obsidian-grid text-[#F4F5F7] flex flex-col items-center justify-center p-6">
+      <div className="double-bezel w-full max-w-[420px]">
+        <div className="double-bezel-core p-7 sm:p-8 text-center space-y-6">
+          <div className="space-y-2">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <LogoMark size={30} id="signinLogoMark" />
+              <span className="text-[16px] font-semibold tracking-[0.06em] uppercase text-white">
+                Versal
+              </span>
+            </Link>
+            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-3">
+              [ AUTHENTICATE WORKSPACE ]
+            </div>
+          </div>
 
-        <p className="text-[15px] text-white/60 leading-relaxed">
-          Sign in to open your Versal Arbiter Console, manage AI agent API keys, and inspect Mem0 risk memory.
-        </p>
+          <p className="text-sm text-fg-2 leading-relaxed">
+            Sign in to open your Versal Arbiter Console, manage AI agent API keys, and inspect Mem0 risk memory.
+          </p>
 
-        <button
-          onClick={handleGoogleSignIn}
-          disabled={loading}
-          className="w-full inline-flex items-center justify-between pl-6 pr-2 py-2.5 rounded-full bg-[#F7F5EE] hover:bg-white text-[#05060D] text-[14px] font-semibold transition-colors disabled:opacity-60 cursor-pointer"
-        >
-          <span>{loading ? "Redirecting to Google..." : "Continue with Google"}</span>
-          <span className="w-8 h-8 rounded-full bg-[#05060D] text-[#F7F5EE] flex items-center justify-center">
-            <ArrowRight className="w-4 h-4" />
-          </span>
-        </button>
+          <button
+            onClick={handleGoogleSignIn}
+            disabled={loading}
+            className="group btn-machined w-full inline-flex items-center justify-between pl-5 pr-2 py-2 rounded-full text-[13.5px] font-semibold disabled:opacity-60 cursor-pointer"
+          >
+            <span>{loading ? "Redirecting to Google..." : "Continue with Google"}</span>
+            <span className="size-8 rounded-full bg-[#090A0D] text-white flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5">
+              <ArrowRight className="size-4" />
+            </span>
+          </button>
 
-        <p className="text-[11px] text-white/40">
-          AI agents authenticate directly via <code className="text-white/60">x-api-key</code> or{" "}
-          <code className="text-white/60">/api/mcp</code>. Data by Coingecko API.
-        </p>
+          <p className="font-mono text-[10.5px] text-fg-3 leading-relaxed">
+            AI agents connect directly via <code className="text-white/75">x-api-key</code> or{" "}
+            <code className="text-white/75">/api/mcp</code>. Data by Coingecko API.
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -55,8 +62,8 @@ export default function SignInPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#05060D] text-white flex items-center justify-center">
-          <div className="w-5 h-5 rounded-full border-2 border-[#2F6BFF] border-t-transparent animate-spin" />
+        <div className="min-h-[100dvh] bg-[#08090B] text-white flex items-center justify-center">
+          <div className="size-5 rounded-full border-2 border-white border-t-transparent animate-spin" />
         </div>
       }
     >

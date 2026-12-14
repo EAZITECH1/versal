@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { Database, Search, Plus } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { cn } from "@/lib/utils";
 import type { MemoryCitation } from "@/lib/arbiter/types";
 
@@ -89,11 +88,14 @@ export default function MemoryPage() {
   const displayList = searchResults ?? [...agentMemories, ...globalMemories];
 
   return (
-    <div className="space-y-5 max-w-5xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5 max-w-[1200px]">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight flex items-center gap-2">
-            <Database className="size-6 text-purple-400" />
+          <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-fg-3">
+            [ PERSISTENT RISK MEMORY ]
+          </div>
+          <h1 className="text-2xl font-medium text-white tracking-tight mt-0.5 flex items-center gap-2">
+            <Database className="size-5 text-sky-400" strokeWidth={1.75} />
             <span>Mem0 Risk Memory Vault</span>
           </h1>
           <p className="text-xs sm:text-sm text-fg-2 mt-0.5">
@@ -103,37 +105,39 @@ export default function MemoryPage() {
 
         <span
           className={cn(
-            "rounded-full border px-3 py-1 text-[11px] font-medium",
+            "rounded-lg border px-3 py-1.5 font-mono text-[11px] font-medium",
             mem0Configured
-              ? "border-mint/35 bg-mint/10 text-mint"
-              : "border-amber-400/35 bg-amber-400/10 text-amber-200"
+              ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
+              : "border-amber-400/35 bg-amber-500/10 text-amber-200"
           )}
         >
-          {mem0Configured ? "Mem0 Cloud Connected" : "MEM0_API_KEY Not Set"}
+          {mem0Configured ? "MEM0 CLOUD CONNECTED" : "MEM0_API_KEY NOT SET"}
         </span>
       </div>
 
       {notice && (
-        <div className="rounded-2xl border border-purple-400/35 bg-purple-500/10 px-4 py-3 text-xs text-purple-200">
+        <div className="rounded-xl border border-sky-400/35 bg-sky-500/10 px-4 py-3 font-mono text-xs text-sky-200">
           {notice}
         </div>
       )}
 
       {/* Search & Add */}
       <div className="grid md:grid-cols-2 gap-4">
-        <GlassCard className="p-4 sm:p-5 space-y-3">
-          <div className="text-xs font-semibold text-white">Semantic Search (Mem0 Cloud)</div>
+        <div className="terminal-panel p-4 sm:p-5 space-y-3">
+          <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
+            Semantic Search (Mem0 Cloud)
+          </div>
           <form onSubmit={handleSearch} className="flex gap-2">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search past verdicts, rugs, breaches..."
-              className="flex-1 h-9 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-white placeholder:text-fg-3 outline-none focus:border-electric"
+              className="terminal-input flex-1 h-9 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
             />
             <button
               type="submit"
-              className="btn-primary h-9 px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="btn-machined h-9 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Search className="size-3.5" />
               <span>Recall</span>
@@ -145,16 +149,18 @@ export default function MemoryPage() {
                   setSearchQuery("");
                   setSearchResults(null);
                 }}
-                className="glass-pill h-9 px-3 rounded-xl text-xs text-fg-2 hover:text-white cursor-pointer"
+                className="glass-pill h-9 px-3 rounded-lg font-mono text-xs text-fg-2 hover:text-white cursor-pointer"
               >
                 Clear
               </button>
             )}
           </form>
-        </GlassCard>
+        </div>
 
-        <GlassCard className="p-4 sm:p-5 space-y-3">
-          <div className="text-xs font-semibold text-white">Record Risk Lesson</div>
+        <div className="terminal-panel p-4 sm:p-5 space-y-3">
+          <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
+            Record Risk Lesson
+          </div>
           <form onSubmit={handleAdd} className="space-y-2.5">
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -162,12 +168,12 @@ export default function MemoryPage() {
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value)}
                 placeholder="Symbol (e.g. BONK)"
-                className="h-9 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-white outline-none focus:border-electric"
+                className="terminal-input h-9 rounded-lg px-3 text-xs font-mono outline-none"
               />
               <select
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value as typeof severity)}
-                className="h-9 rounded-xl border border-white/10 bg-[#0D1224] px-3 text-xs text-white outline-none focus:border-electric"
+                className="terminal-input h-9 rounded-lg px-3 text-xs font-mono outline-none"
               >
                 <option value="loss">Loss Lesson (triggers R10)</option>
                 <option value="rug">Global Rug Flag (triggers R10)</option>
@@ -181,66 +187,70 @@ export default function MemoryPage() {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Observation or trade lesson..."
-                className="flex-1 h-9 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs text-white placeholder:text-fg-3 outline-none focus:border-electric"
+                className="terminal-input flex-1 h-9 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
               />
               <button
                 type="submit"
                 disabled={saving}
-                className="btn-primary h-9 px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="btn-machined h-9 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Plus className="size-3.5" />
                 <span>Save</span>
               </button>
             </div>
           </form>
-        </GlassCard>
+        </div>
       </div>
 
       {/* Stored Memories */}
-      <GlassCard className="p-4 sm:p-5 space-y-3">
-        <div className="text-sm font-semibold text-white">
-          {searchResults ? `Semantic Matches (${searchResults.length})` : `Live Mem0 Records (${displayList.length})`}
+      <div className="terminal-panel overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] font-mono text-xs uppercase tracking-wider font-semibold text-white bg-white/[0.015]">
+          {searchResults
+            ? `Semantic Matches (${searchResults.length})`
+            : `Live Mem0 Records (${displayList.length})`}
         </div>
-        {displayList.length === 0 ? (
-          <p className="text-xs text-fg-3 py-6 text-center">
-            No memories in Mem0 yet. Run a check in the Arbiter Console or Agent Playground to write your first verifiable decision record.
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {displayList.map((m) => (
-              <div
-                key={`${m.scope}-${m.id}`}
-                className="rounded-2xl border border-white/10 bg-white/[0.02] p-3.5 text-xs space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded bg-purple-500/20 text-purple-300 px-2 py-0.5 text-[10px] font-semibold uppercase">
-                      {m.scope}
-                    </span>
-                    {m.symbol && (
-                      <span className="rounded bg-white/10 text-white px-2 py-0.5 text-[10px] font-semibold">
-                        {m.symbol}
+        <div className="p-4 sm:p-5">
+          {displayList.length === 0 ? (
+            <p className="font-mono text-xs text-fg-3 py-8 text-center">
+              No memories in Mem0 yet. Run a check in the Arbiter Console or Agent Playground to write your first verifiable decision record.
+            </p>
+          ) : (
+            <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#08090B]">
+              {displayList.map((m) => (
+                <div
+                  key={`${m.scope}-${m.id}`}
+                  className="p-3.5 text-xs space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 font-mono">
+                      <span className="rounded border border-sky-400/30 bg-sky-500/12 text-sky-300 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase">
+                        {m.scope}
+                      </span>
+                      {m.symbol && (
+                        <span className="rounded border border-white/15 bg-white/[0.06] text-white px-1.5 py-0.5 text-[9.5px] font-semibold">
+                          {m.symbol}
+                        </span>
+                      )}
+                      {m.severity && (
+                        <span className="rounded border border-white/10 bg-white/[0.03] text-fg-2 px-1.5 py-0.5 text-[9.5px] uppercase">
+                          {m.severity}
+                        </span>
+                      )}
+                      <span className="text-[10px] text-fg-3">{m.backend}</span>
+                    </div>
+                    {m.receiptHash && (
+                      <span className="font-mono text-[10px] text-fg-3">
+                        receipt #{m.receiptHash.slice(0, 12)}
                       </span>
                     )}
-                    {m.severity && (
-                      <span className="rounded bg-white/[0.06] text-fg-2 px-2 py-0.5 text-[10px] uppercase">
-                        {m.severity}
-                      </span>
-                    )}
-                    <span className="text-[10px] text-fg-3">{m.backend}</span>
                   </div>
-                  {m.receiptHash && (
-                    <span className="font-mono text-[10px] text-fg-3">
-                      receipt #{m.receiptHash.slice(0, 12)}
-                    </span>
-                  )}
+                  <p className="text-white/90 leading-relaxed">{m.text}</p>
                 </div>
-                <p className="text-white/90 leading-relaxed">{m.text}</p>
-              </div>
-            ))}
-          </div>
-        )}
-      </GlassCard>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

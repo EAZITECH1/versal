@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { RotateCcw, X, Send } from "lucide-react";
+import { RotateCcw, X, ArrowUpRight } from "lucide-react";
 import type { ChatMessage } from "@/lib/types";
 import { askAssistant } from "@/lib/ai";
 import { cn } from "@/lib/utils";
@@ -13,9 +13,9 @@ export interface AIPanelProps {
 }
 
 const SUGGESTIONS = [
-  "Check JUP liquidity and risks",
-  "What has Mem0 flagged recently?",
-  "Summarize my recent arbiter verdicts",
+  "Check JUP liquidity & risks",
+  "Recent Mem0 flags?",
+  "Summarize arbiter verdicts",
 ];
 
 function parseInlineFormatting(str: string): React.ReactNode[] {
@@ -81,7 +81,7 @@ function FormattedMessage({ content }: { content: string }) {
     if (headerMatch) {
       flushList();
       nodes.push(
-        <div key={`h-${lineIdx}`} className="mt-2.5 mb-1 text-[13px] font-semibold text-white tracking-wide">
+        <div key={`h-${lineIdx}`} className="mt-2.5 mb-1 text-[12.5px] font-semibold text-white tracking-wide">
           {parseInlineFormatting(headerMatch[2])}
         </div>
       );
@@ -92,7 +92,7 @@ function FormattedMessage({ content }: { content: string }) {
     if (bulletMatch) {
       currentList.push(
         <li key={`li-${lineIdx}`} className="flex items-start gap-2 text-white/90">
-          <span className="text-electric shrink-0 leading-[18px] text-[10px] select-none">•</span>
+          <span className="text-mint shrink-0 leading-[18px] font-mono text-[10px] select-none">—</span>
           <span className="flex-1 leading-relaxed">{parseInlineFormatting(bulletMatch[1])}</span>
         </li>
       );
@@ -154,18 +154,19 @@ export function AIPanel({ onClose, className }: AIPanelProps) {
     <aside
       aria-label="Versal AI Partner"
       className={cn(
-        "ai-panel-bg relative flex h-full w-full flex-col justify-between overflow-hidden rounded-3xl border border-white/10 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.65)]",
+        "relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#0B0C10] p-5",
         className
       )}
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <LogoMark size={32} id="aiPanelLogoMark" />
+      {/* Header */}
+      <div className="flex items-center justify-between pb-3 border-b border-white/[0.07]">
+        <div className="flex items-center gap-2.5">
+          <LogoMark size={24} id="aiPanelLogoMark" />
           <div>
-            <div className="text-sm font-semibold text-white leading-tight">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
               Versal AI
             </div>
-            <div className="text-[11px] text-fg-2 leading-tight">
+            <div className="font-mono text-[10px] text-fg-3">
               CoinGecko + Mem0 grounded
             </div>
           </div>
@@ -176,7 +177,7 @@ export function AIPanel({ onClose, className }: AIPanelProps) {
             type="button"
             onClick={handleReset}
             aria-label="Reset conversation"
-            className="glass-pill inline-flex size-7 items-center justify-center rounded-full text-fg-2 hover:text-white transition-colors"
+            className="glass-pill inline-flex size-7 items-center justify-center rounded-lg text-fg-2 hover:text-white transition-colors cursor-pointer"
           >
             <RotateCcw className="size-3.5" />
           </button>
@@ -185,7 +186,7 @@ export function AIPanel({ onClose, className }: AIPanelProps) {
               type="button"
               onClick={onClose}
               aria-label="Close AI panel"
-              className="glass-pill inline-flex size-7 items-center justify-center rounded-full text-fg-2 hover:text-white transition-colors"
+              className="glass-pill inline-flex size-7 items-center justify-center rounded-lg text-fg-2 hover:text-white transition-colors cursor-pointer"
             >
               <X className="size-3.5" />
             </button>
@@ -193,34 +194,35 @@ export function AIPanel({ onClose, className }: AIPanelProps) {
         </div>
       </div>
 
+      {/* Feed */}
       <div
         ref={scrollRef}
         className="scroll-panel my-4 flex-1 overflow-y-auto pr-1 space-y-4"
       >
-        <div className="pt-2">
-          <h2 className="text-[24px] leading-[1.2] font-medium tracking-tight text-white">
-            Versal Arbiter AI
-            <span className="block text-white/40">
-              Grounded in{" "}
-              <span className="text-white font-medium">Real Receipts.</span>
-            </span>
+        <div className="space-y-1">
+          <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-fg-3">
+            [ INTELLIGENCE FEED ]
+          </div>
+          <h2 className="text-[20px] leading-[1.2] font-medium tracking-tight text-white">
+            Grounded in{" "}
+            <span className="text-fg-2">Real Receipts.</span>
           </h2>
         </div>
 
         {messages.length === 0 ? (
-          <p className="text-sm leading-relaxed text-fg-2 pt-2">
-            Ask about any Solana token, recent policy VETO, or Mem0 risk lesson. Every claim is grounded in CoinGecko snapshots and signed arbiter receipts.
-          </p>
+          <div className="rounded-xl border border-white/[0.07] bg-[#111318] p-3.5 text-xs leading-relaxed text-fg-2">
+            Ask about any Solana token, recent policy VETO, or Mem0 risk lesson. Every response cites live CoinGecko snapshots and signed arbiter receipts—never overrides policy.
+          </div>
         ) : (
-          <div className="space-y-3 pt-2">
+          <div className="space-y-3">
             {messages.map((m) => (
               <div
                 key={m.id}
                 className={cn(
-                  "rounded-2xl p-3.5 text-sm leading-relaxed",
+                  "rounded-xl p-3 text-xs leading-relaxed",
                   m.role === "user"
-                    ? "ml-6 bg-white/12 text-white border border-white/15"
-                    : "mr-2 glass text-white/90"
+                    ? "ml-6 bg-[#181B22] text-white border border-white/10"
+                    : "mr-1 bg-[#111318] text-white/90 border border-white/[0.07]"
                 )}
               >
                 {m.role === "user" ? (
@@ -230,11 +232,11 @@ export function AIPanel({ onClose, className }: AIPanelProps) {
                 )}
 
                 {m.citations && m.citations.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/10 pt-2">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/[0.07] pt-2">
                     {m.citations.map((c) => (
                       <span
                         key={c}
-                        className="inline-flex items-center gap-1 rounded-full bg-electric/20 border border-electric/35 px-2 py-0.5 text-[10px] text-white num"
+                        className="inline-flex items-center rounded border border-sky-400/30 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[9.5px] text-sky-300 num"
                       >
                         {c}
                       </span>
@@ -245,23 +247,24 @@ export function AIPanel({ onClose, className }: AIPanelProps) {
             ))}
 
             {loading && (
-              <div className="glass rounded-2xl p-3.5 text-xs text-fg-2 flex items-center gap-2">
-                <RotateCcw className="size-3.5 text-electric animate-spin" />
-                <span>Checking CoinGecko data &amp; Mem0 memory…</span>
+              <div className="rounded-xl border border-white/[0.07] bg-[#111318] p-3 text-xs text-fg-2 flex items-center gap-2 font-mono">
+                <RotateCcw className="size-3.5 text-mint animate-spin" />
+                <span>Checking CoinGecko &amp; Mem0…</span>
               </div>
             )}
           </div>
         )}
       </div>
 
-      <div className="space-y-3 pt-2 min-w-0 max-w-full">
-        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar min-w-0 max-w-full">
+      {/* Prompt Dock */}
+      <div className="space-y-2.5 pt-3 border-t border-white/[0.07] min-w-0 max-w-full">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar min-w-0 max-w-full">
           {SUGGESTIONS.map((label) => (
             <button
               key={label}
               type="button"
               onClick={() => handleSend(label)}
-              className="glass-pill shrink-0 inline-flex items-center rounded-full px-3 py-1.5 text-[11px] font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors"
+              className="glass-pill shrink-0 inline-flex items-center rounded-md px-2.5 py-1 font-mono text-[10.5px] text-fg-2 hover:text-white hover:bg-white/[0.06] cursor-pointer"
             >
               <span>{label}</span>
             </button>
@@ -273,7 +276,7 @@ export function AIPanel({ onClose, className }: AIPanelProps) {
             e.preventDefault();
             handleSend();
           }}
-          className="glass-pill flex items-center gap-2 rounded-full p-1.5 pl-3.5 border border-white/15 bg-white/[0.06]"
+          className="flex items-center gap-1.5 rounded-xl p-1 pl-3 border border-white/[0.1] bg-[#111318] focus-within:border-electric-hi/70 transition-colors"
         >
           <input
             type="text"
@@ -281,15 +284,15 @@ export function AIPanel({ onClose, className }: AIPanelProps) {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask Versal AI..."
             aria-label="Ask Versal AI"
-            className="flex-1 bg-transparent text-xs text-white placeholder:text-fg-2 outline-none"
+            className="flex-1 bg-transparent text-xs text-white placeholder:text-fg-3 outline-none min-w-0"
           />
           <button
             type="submit"
             disabled={loading}
             aria-label="Send message"
-            className="btn-primary inline-flex size-8 shrink-0 items-center justify-center rounded-full"
+            className="btn-machined inline-flex size-7 shrink-0 items-center justify-center rounded-lg cursor-pointer disabled:opacity-50"
           >
-            <Send className="size-3.5" />
+            <ArrowUpRight className="size-3.5" strokeWidth={2} />
           </button>
         </form>
       </div>

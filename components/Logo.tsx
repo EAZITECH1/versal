@@ -20,19 +20,18 @@ export function LogoMark({ size = 26, className = "", id = "versalLogoGrad" }: L
     >
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#60A5FA" />
-          <stop offset="55%" stopColor="#2F6BFF" />
-          <stop offset="100%" stopColor="#6D5EF5" />
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#CBD5E1" />
         </linearGradient>
       </defs>
-      {/* Geometric V shield mark for Versal */}
+      {/* Precision geometric V shield mark — AXON machined white + mint core */}
       <path
         d="M3.5 5.5H9.2L14 16.8L18.8 5.5H24.5L16.3 23.5H11.7L3.5 5.5Z"
         fill={`url(#${id})`}
       />
       <path
         d="M14 5.5L16.4 10.8L14 14.2L11.6 10.8L14 5.5Z"
-        fill="#19D49A"
+        fill="#2DD4BF"
       />
     </svg>
   );
@@ -57,7 +56,7 @@ export function Logo({
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <LogoMark size={markSize} />
       {showText && (
-        <span className={`font-semibold tracking-tight text-white ${textSize}`}>
+        <span className={`font-semibold tracking-tight text-white uppercase text-[15px] ${textSize}`}>
           Versal
         </span>
       )}
@@ -66,7 +65,7 @@ export function Logo({
 
   if (href) {
     return (
-      <Link href={href} className="inline-flex items-center focus-visible:outline-electric">
+      <Link href={href} className="inline-flex items-center focus-visible:outline-electric-hi">
         {content}
       </Link>
     );

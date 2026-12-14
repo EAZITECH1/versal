@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { Radar, RefreshCw, ArrowRight } from "lucide-react";
-import { GlassCard } from "@/components/GlassCard";
 import { VerdictBadge } from "@/components/arbiter/VerdictBadge";
 import { ShowApiDrawer } from "@/components/arbiter/ShowApiDrawer";
 import { formatUsd, formatPct, shortAddress, cn } from "@/lib/utils";
@@ -41,33 +40,36 @@ export default function RadarPage() {
   }, [tab, loadRadar]);
 
   return (
-    <div className="space-y-5 max-w-5xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5 max-w-[1200px]">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight flex items-center gap-2">
-            <Radar className="size-6 text-electric" />
+          <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-fg-3">
+            [ SOLANA POOL TELEMETRY ]
+          </div>
+          <h1 className="text-2xl font-medium text-white tracking-tight mt-0.5 flex items-center gap-2">
+            <Radar className="size-5 text-mint" strokeWidth={1.75} />
             <span>Solana Token Radar</span>
           </h1>
           <p className="text-xs sm:text-sm text-fg-2 mt-0.5">
-            Live Solana DEX pools and tokenized stocks (RWAs) screened via CoinGecko API. Click any token to run the full 11-rule arbiter.
+            Live Solana DEX pools and tokenized stocks (RWAs) screened via CoinGecko API. Select any pool to run all 11 rules.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => loadRadar(tab)}
-          className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs text-white hover:bg-white/10 cursor-pointer"
+          className="glass-pill inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 font-mono text-xs text-white hover:bg-white/[0.06] cursor-pointer"
         >
           <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
           <span>Refresh</span>
         </button>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-2 flex-wrap">
+      {/* AXON Segmented Pill Switcher */}
+      <div className="inline-flex items-center rounded-xl border border-white/[0.08] bg-[#0D0F13] p-1 flex-wrap gap-1">
         {(
           [
-            { id: "trending", label: "Trending Solana Pools" },
+            { id: "trending", label: "Trending Pools" },
             { id: "new", label: "New Launches" },
             { id: "rwas", label: "Tokenized Stocks & RWAs" },
           ] as const
@@ -77,10 +79,10 @@ export default function RadarPage() {
             type="button"
             onClick={() => setTab(t.id)}
             className={cn(
-              "rounded-full px-4 py-1.5 text-xs font-medium border transition-colors cursor-pointer",
+              "rounded-lg px-3.5 py-1.5 font-mono text-xs font-medium transition-colors cursor-pointer",
               tab === t.id
-                ? "bg-electric text-white border-electric"
-                : "bg-white/[0.04] text-fg-2 border-white/10 hover:text-white"
+                ? "bg-[#F4F5F7] text-[#090A0D] font-semibold"
+                : "text-fg-2 hover:text-white"
             )}
           >
             {t.label}
@@ -89,24 +91,26 @@ export default function RadarPage() {
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-coral/35 bg-coral/10 px-4 py-3 text-xs text-coral">
+        <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-3 font-mono text-xs text-rose-300">
           {error}
         </div>
       )}
 
-      <GlassCard className="p-4 sm:p-5">
+      <div className="terminal-panel overflow-hidden">
         {loading ? (
-          <div className="py-12 text-center text-xs text-fg-2">
-            Scanning CoinGecko Solana pools…
+          <div className="p-4 space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="skeleton h-14 w-full rounded-lg" />
+            ))}
           </div>
         ) : pools.length === 0 ? (
-          <div className="py-12 text-center text-xs text-fg-3">No pools returned.</div>
+          <div className="py-12 text-center font-mono text-xs text-fg-3">No pools returned.</div>
         ) : (
-          <div className="divide-y divide-white/5">
+          <div className="divide-y divide-white/[0.06]">
             {pools.map((p) => (
               <div
                 key={`${p.address}-${p.baseMint}`}
-                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -114,43 +118,43 @@ export default function RadarPage() {
                     <span className="text-xs text-fg-2 truncate">{p.baseName}</span>
                     <VerdictBadge verdict={p.quickVerdict} />
                     {p.dex && (
-                      <span className="rounded bg-white/[0.06] px-2 py-0.5 text-[10px] text-fg-2">
+                      <span className="rounded border border-white/10 bg-[#08090B] px-1.5 py-0.5 font-mono text-[10px] text-fg-2">
                         {p.dex}
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-fg-3">
-                    <code className="font-mono">{shortAddress(p.baseMint, 6, 6)}</code>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px] text-fg-3">
+                    <code>{shortAddress(p.baseMint, 6, 6)}</code>
                     {p.ageHours !== null && <span>· Age: {p.ageHours}h</span>}
                     <span>· {p.quickFlags.join(" · ")}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-4 shrink-0">
-                  <div className="text-right">
+                  <div className="text-right font-mono">
                     <div className="text-sm font-semibold text-white num">
                       {formatUsd(p.priceUsd)}
                     </div>
                     <div
                       className={cn(
                         "text-[11px] num",
-                        p.priceChange24hPct >= 0 ? "text-mint" : "text-coral"
+                        p.priceChange24hPct >= 0 ? "text-emerald-300" : "text-rose-300"
                       )}
                     >
                       {formatPct(p.priceChange24hPct)}
                     </div>
                   </div>
 
-                  <div className="text-right hidden md:block">
+                  <div className="text-right hidden md:block font-mono">
                     <div className="text-xs text-white num">
                       {formatUsd(p.reserveUsd, { compact: true })}
                     </div>
-                    <div className="text-[10px] text-fg-3">Liquidity</div>
+                    <div className="text-[10px] text-fg-3 uppercase">Liquidity</div>
                   </div>
 
                   <Link
                     href={`/dashboard?token=${encodeURIComponent(p.baseMint)}`}
-                    className="btn-primary inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold"
+                    className="btn-machined inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold"
                   >
                     <span>Check</span>
                     <ArrowRight className="size-3" />
@@ -160,7 +164,7 @@ export default function RadarPage() {
             ))}
           </div>
         )}
-      </GlassCard>
+      </div>
 
       <ShowApiDrawer traces={traces} />
     </div>
