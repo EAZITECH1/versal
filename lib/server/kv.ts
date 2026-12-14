@@ -17,7 +17,7 @@ export const storageBackend = redis ? "upstash-redis" : "local-json";
 // ---------------------------------------------------------------------------
 // Local JSON fallback: one file holding a key/value map and list map
 // ---------------------------------------------------------------------------
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.VERCEL ? path.join("/tmp", "versal-data") : path.join(process.cwd(), "data");
 const FILE = path.join(DATA_DIR, "versal-store.json");
 type LocalStore = { kv: Record<string, unknown>; lists: Record<string, unknown[]>; counters: Record<string, number> };
 let localCache: LocalStore | null = null;
