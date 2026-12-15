@@ -12,7 +12,7 @@ Autonomous AI trading agents with capital fail in one transaction when they conf
 
 Versal sits in front of execution as a **deterministic policy arbiter**:
 
-1. **Deterministic Rules (`R1–R11`) decide `APPROVE`, `CAUTION`, or `VETO`.** The LLM only writes a plain-English summary—it can never change or override a verdict.
+1. **Deterministic Rules (`R1–R13`) decide `APPROVE`, `CAUTION`, or `VETO`.** The LLM only writes a plain-English summary—it can never change or override a verdict.
 2. **Every metric is grounded in CoinGecko.** Receipts store the exact endpoint, fetch timestamp, and response summary (`Show the API`).
 3. **Every decision emits a chained SHA-256 receipt stamped with the live Solana slot.** Anyone can recompute the hash in the browser at `/verify/[id]`.
 4. **Mem0 closes the learning loop.** Every VETO, policy breach, and 24-hour CoinGecko OHLCV settlement writes a receipt-linked lesson into Mem0 that automatically downgrades future risky setups (`Rule R10`).
@@ -48,9 +48,10 @@ All market, pool, security, holder, smart-money, and OHLCV data in Versal flows 
 
 - **Token & Copycat Resolution:** `/onchain/search/pools`, `/onchain/networks/solana/tokens/{mint}`, `/onchain/networks/solana/tokens/{mint}/pools` (`R1`, `R2`, `R3`, `R6`, `R8`).
 - **Security & RWA Detection:** `/onchain/networks/solana/tokens/{mint}/info` (`gt_score`, `mint_authority`, `freeze_authority`, `is_honeypot`, `developer_holding_percentage`, `categories`) + `/rwas/list` (`R4`, `R5` RWA-aware exemption for tokenized stocks like `TSLAx`).
-- **LP-Adjusted Top-10 Holders:** `/onchain/networks/solana/tokens/{mint}/top_holders` (`R7`) excludes liquidity pool and burn addresses so healthy LP pools don't trigger false concentration warnings.
+- **LP-Adjusted Top-10 Holders & Historical Growth:** `/onchain/networks/solana/tokens/{mint}/top_holders` (`R7`) excludes liquidity pool and burn addresses so healthy LP pools don't trigger false concentration warnings; `/onchain/networks/solana/tokens/{mint}/holders_chart` (`R13`) detects holder count decline and wash-pump divergence.
+- **Active LP Drain Guard:** `/onchain/networks/solana/pools/{pool}/liquidity_events` (`R12`) tracks recent add/remove liquidity events to catch active LP withdrawals / slow rugs before the pool empties.
 - **Smart Money Top Traders:** `/onchain/networks/solana/tokens/{mint}/top_traders` (`R11`) checks whether top traders are accumulating or have already exited.
-- **Wallet Balances & PnL:** `/onchain/wallets/{address}/balances` and `/onchain/wallets/{address}/pnl` (`R9` position-cap check).
+- **Wallet Balances, PnL & Trustless Trade Audit:** `/onchain/wallets/{address}/balances` and `/onchain/wallets/{address}/pnl` (`R9` position-cap check), plus `/onchain/networks/solana/wallets/{address}/trades` inside Dispute Replay to independently audit on-chain swaps after a `VETO`.
 - **24h OHLCV Settlement & Charts:** `/onchain/networks/solana/pools/{pool}/ohlcv/{minute|hour|day}` settles logged agent trade calls chronologically against actual candle highs and lows.
 - **Token Radar & Dispute Context:** `/onchain/pools/megafilter`, `/onchain/networks/solana/trending_pools`, `/onchain/networks/solana/new_pools`, and `/news`.
 - **Full Traceability:** Every call records an `ApiTrace` visible in the UI under **Show the API**.

@@ -12,14 +12,18 @@ import {
   detectSolanaRwa,
   getCoinGeckoMode,
   getCoinNewsAndInsights,
+  getPoolLiquidityEvents,
   getPoolOhlcv,
   getToken,
+  getTokenHoldersChart,
   getTokenPools,
   getTokenSecurity,
   getTopHolders,
   getTopTraders,
   searchSolanaPools,
   type HolderRow,
+  type HoldersTrend,
+  type PoolLiquidityFlow,
   type PoolSnapshot,
   type TokenSecurity,
   type TokenSnapshot,
@@ -272,6 +276,8 @@ export interface EvaluateInput {
     largestAccounts: Array<{ address: string; uiAmount: number; percentage: number }>;
   } | null;
   wallet: WalletSnapshot | null;
+  liquidityFlow?: PoolLiquidityFlow | null;
+  holdersTrend?: HoldersTrend | null;
   memories: MemoryCitation[];
   sources: {
     token: SourceRef[];
@@ -280,11 +286,13 @@ export interface EvaluateInput {
     holders: SourceRef[];
     traders: SourceRef[];
     wallet: SourceRef[];
+    liquidityEvents?: SourceRef[];
+    holdersChart?: SourceRef[];
   };
 }
 
 /**
- * Pure deterministic policy evaluation (R1–R11).
+ * Pure deterministic policy evaluation (R1–R13).
  * Returns rule results, computed snapshot, verdict, and plain deterministic reasons.
  */
 export function evaluateRules(input: EvaluateInput): {
@@ -293,8 +301,23 @@ export function evaluateRules(input: EvaluateInput): {
   verdict: Verdict;
   reasons: string[];
 } {
-  const { intent, mandate, resolved, tokenSnap, bestPool, allPools, security, topHolders, topTraders, rpcAudit, wallet, memories, sources } =
-    input;
+  const {
+    intent,
+    mandate,
+    resolved,
+    tokenSnap,
+    bestPool,
+    allPools,
+    security,
+    topHolders,
+    topTraders,
+    rpcAudit,
+    wallet,
+    liquidityFlow,
+    holdersTrend,
+    memories,
+    sources,
+  } = input;
 
   const priceUsd = tokenSnap?.priceUsd ?? bestPool?.baseTokenPriceUsd ?? null;
   const reserveUsd = bestPool?.reserveUsd ?? tokenSnap?.totalReserveUsd ?? 0;
@@ -651,6 +674,73 @@ export function evaluateRules(input: EvaluateInput): {
     });
   }
 
+  // R12: Active LP Drain Guard (CoinGecko Pro liquidity_events)
+  if (liquidityFlow && reserveUsd > 0) {
+    const drainPct = Number(((liquidityFlow.removes24hUsd / reserveUsd) * 100).toFixed(1));
+    const isHeavyDrain =
+      liquidityFlow.netFlow24hUsd < 0 && liquidityFlow.removes24hUsd >= 5000 && drainPct >= 25;
+    const isWarnDrain =
+      !isHeavyDrain &&
+      liquidityFlow.netFlow24hUsd < 0 &&
+      liquidityFlow.removes24hUsd >= 2000 &&
+      drainPct >= 10;
+
+    rules.push({
+      id: "R12",
+      name: "Active LP Drain Guard",
+      status: isHeavyDrain ? "fail" : isWarnDrain ? "warn" : "pass",
+      observed: `+${formatUsd(liquidityFlow.adds24hUsd, { compact: true })} / -${formatUsd(liquidityFlow.removes24hUsd, { compact: true })} (${drainPct}% pool)`,
+      threshold: "< 25% net LP drain (24h)",
+      detail: isHeavyDrain
+        ? `Heavy liquidity removal detected (${formatUsd(liquidityFlow.removes24hUsd, { compact: true })} removed across ${liquidityFlow.removeCount} event(s), ${drainPct}% of reserve) — possible slow rug.`
+        : isWarnDrain
+        ? `Elevated LP withdrawals (${formatUsd(liquidityFlow.removes24hUsd, { compact: true })} removed, ${drainPct}% of reserve) with negative 24h net LP flow.`
+        : `LP flow stable across recent events (${liquidityFlow.addCount} adds, ${liquidityFlow.removeCount} removes; 60m removes ${formatUsd(liquidityFlow.removes60mUsd, { compact: true })}).`,
+      sources: sources.liquidityEvents || [],
+    });
+  } else {
+    rules.push({
+      id: "R12",
+      name: "Active LP Drain Guard",
+      status: "skip",
+      observed: "Requires CoinGecko Pro",
+      threshold: "< 25% net LP drain (24h)",
+      detail: "Pool add/remove liquidity event monitoring activates when CoinGecko Pro returns pool flow.",
+      sources: [],
+    });
+  }
+
+  // R13: Holder Growth & Wash-Pump Guard (CoinGecko Pro holders_chart)
+  if (holdersTrend && holdersTrend.points >= 2 && holdersTrend.startHolders > 0) {
+    const priceUp24h = bestPool?.priceChange24hPct ?? 0;
+    const sharpDecline = holdersTrend.changePct <= -15;
+    const washPumpDivergence = priceUp24h >= 25 && holdersTrend.changePct <= -2;
+
+    rules.push({
+      id: "R13",
+      name: "Holder Growth Guard",
+      status: sharpDecline || washPumpDivergence ? "warn" : "pass",
+      observed: `${holdersTrend.startHolders.toLocaleString()} -> ${holdersTrend.endHolders.toLocaleString()} (${holdersTrend.changePct >= 0 ? "+" : ""}${holdersTrend.changePct}%)`,
+      threshold: `> -15% over ${holdersTrend.days}d & no pump divergence`,
+      detail: washPumpDivergence
+        ? `Wash-pump divergence: price jumped +${priceUp24h.toFixed(1)}% in 24h while unique holders shrank ${holdersTrend.changePct}% over ${holdersTrend.days}d.`
+        : sharpDecline
+        ? `Unique holder count declined ${holdersTrend.changePct}% over ${holdersTrend.days}d (${holdersTrend.startHolders.toLocaleString()} to ${holdersTrend.endHolders.toLocaleString()}).`
+        : `Healthy holder trend over ${holdersTrend.days}d (${holdersTrend.endHolders.toLocaleString()} holders, ${holdersTrend.changePct >= 0 ? "+" : ""}${holdersTrend.changePct}%).`,
+      sources: sources.holdersChart || [],
+    });
+  } else {
+    rules.push({
+      id: "R13",
+      name: "Holder Growth Guard",
+      status: "skip",
+      observed: "Unavailable for mint",
+      threshold: "> -15% over 7d",
+      detail: "Historical holder count trend unavailable for this token on CoinGecko.",
+      sources: [],
+    });
+  }
+
   // Compute deterministic verdict
   const fails = rules.filter((r) => r.status === "fail");
   const warns = rules.filter((r) => r.status === "warn");
@@ -708,6 +798,8 @@ export function evaluateRules(input: EvaluateInput): {
     },
     smartMoney,
     wallet: walletSnap,
+    liquidityFlow: liquidityFlow ?? null,
+    holdersTrend: holdersTrend ?? null,
   };
 
   return { rules, snapshot, verdict, reasons };
@@ -797,24 +889,37 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
   const memQuery = `${resolved.symbol} ${resolved.mint} ${intent.rationale || "risk rug outcome"}`;
   const memStart = Date.now();
 
-  const [topHoldersRes, topTradersRes, rpcAudit, walletRes, agentMems, globalMems, newsRes] =
-    await Promise.all([
-      getTopHolders(resolved.mint, 15),
-      getTopTraders(resolved.mint),
-      // Call lightweight RPC mint check when CoinGecko didn't supply authorities or top_holders
-      cgMode.tier !== "pro" || resolution.security?.freezeAuthority === null
-        ? getMintAuditRpc(resolved.mint)
-        : Promise.resolve(null),
-      intent.wallet && isLikelySolanaAddress(intent.wallet)
-        ? getWalletSnapshot(intent.wallet).catch(() => null)
-        : Promise.resolve(null),
-      recall(memQuery, { scope: "agent", agentId: params.agentId, mint: resolved.mint, topK: 4 }),
-      recall(memQuery, { scope: "global", mint: resolved.mint, topK: 4 }),
-      getCoinNewsAndInsights(resolved.coingeckoCoinId),
-    ]);
+  const [
+    topHoldersRes,
+    topTradersRes,
+    liquidityEventsRes,
+    holdersChartRes,
+    rpcAudit,
+    walletRes,
+    agentMems,
+    globalMems,
+    newsRes,
+  ] = await Promise.all([
+    getTopHolders(resolved.mint, 15),
+    getTopTraders(resolved.mint),
+    bestPool ? getPoolLiquidityEvents(bestPool.address) : Promise.resolve(null),
+    getTokenHoldersChart(resolved.mint, "7"),
+    // Call lightweight RPC mint check when CoinGecko didn't supply authorities or top_holders
+    cgMode.tier !== "pro" || resolution.security?.freezeAuthority === null
+      ? getMintAuditRpc(resolved.mint)
+      : Promise.resolve(null),
+    intent.wallet && isLikelySolanaAddress(intent.wallet)
+      ? getWalletSnapshot(intent.wallet).catch(() => null)
+      : Promise.resolve(null),
+    recall(memQuery, { scope: "agent", agentId: params.agentId, mint: resolved.mint, topK: 4 }),
+    recall(memQuery, { scope: "global", mint: resolved.mint, topK: 4 }),
+    getCoinNewsAndInsights(resolved.coingeckoCoinId),
+  ]);
 
   if (topHoldersRes) apiTraces.push(topHoldersRes.trace);
   if (topTradersRes) apiTraces.push(topTradersRes.trace);
+  if (liquidityEventsRes) apiTraces.push(liquidityEventsRes.trace);
+  if (holdersChartRes) apiTraces.push(holdersChartRes.trace);
   if (rpcAudit) apiTraces.push(rpcAudit.trace);
   if (walletRes) apiTraces.push(...walletRes.traces);
   if (newsRes.trace) apiTraces.push(newsRes.trace);
@@ -857,6 +962,8 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
     topTraders: topTradersRes?.value ?? null,
     rpcAudit,
     wallet: walletRes,
+    liquidityFlow: liquidityEventsRes?.value ?? null,
+    holdersTrend: holdersChartRes?.value ?? null,
     memories: combinedMemories,
     sources: {
       token: resolution.sources.slice(0, 1),
@@ -865,6 +972,8 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
       holders: topHoldersRes ? [topHoldersRes.source] : [],
       traders: topTradersRes ? [topTradersRes.source] : [],
       wallet: walletRes?.sources || [],
+      liquidityEvents: liquidityEventsRes ? [liquidityEventsRes.source] : [],
+      holdersChart: holdersChartRes ? [holdersChartRes.source] : [],
     },
   });
 

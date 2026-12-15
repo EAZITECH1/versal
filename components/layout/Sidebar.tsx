@@ -110,7 +110,7 @@ export function Sidebar() {
 
           <div className="flex items-center justify-between font-mono text-[10.5px]">
             <span className="text-fg-3">Policy Guard</span>
-            <span className="text-white font-semibold num">11 / 11 Rules</span>
+            <span className="text-white font-semibold num">13 / 13 Rules</span>
           </div>
 
           <div className="h-2 w-full rounded bg-[#08090B] border border-white/[0.07] overflow-hidden p-[1px]">

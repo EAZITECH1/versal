@@ -7,11 +7,12 @@ import crypto from "crypto";
 import { kvGet, kvSet, listPush, listRange } from "@/lib/server/kv";
 import { receiptPayloadForHash, type ReceiptHashable } from "@/lib/arbiter/hash";
 import { remember, verifyMemoryByReceipt } from "@/lib/server/memory";
-import { getCoinNewsAndInsights } from "@/lib/server/coingecko";
+import { getCoinNewsAndInsights, getWalletTradesCG } from "@/lib/server/coingecko";
 import type {
   DisputeReplayResult,
   ExecutionReport,
   Mem0DecisionLink,
+  OnChainTradeAudit,
   Receipt,
   ReplayClassification,
   Signal,
@@ -196,23 +197,66 @@ export async function buildDisputeReplay(receiptId: string): Promise<DisputeRepl
   const receipt = await getReceipt(receiptId);
   if (!receipt) return null;
 
-  const [integrity, executionReport, linkedSignalId, newsRes, mem0Verification] = await Promise.all([
-    verifyReceiptIntegrity(receipt),
-    getExecutionReport(receiptId),
-    kvGet<string>(`signal_by_receipt:${receiptId}`),
-    receipt.newsContext && receipt.newsContext.length > 0
-      ? Promise.resolve({ items: receipt.newsContext })
-      : getCoinNewsAndInsights(receipt.token?.coingeckoCoinId || null),
-    verifyMemoryByReceipt({
-      receiptId: receipt.id,
-      receiptHash: receipt.hash,
-      scope: receipt.mem0Decision?.scope || "agent",
-      agentId: receipt.agentId,
-      memoryId: receipt.mem0Decision?.id,
-    }),
-  ]);
+  const [integrity, executionReportRes, linkedSignalId, newsRes, mem0Verification, walletTradesRes] =
+    await Promise.all([
+      verifyReceiptIntegrity(receipt),
+      getExecutionReport(receiptId),
+      kvGet<string>(`signal_by_receipt:${receiptId}`),
+      receipt.newsContext && receipt.newsContext.length > 0
+        ? Promise.resolve({ items: receipt.newsContext })
+        : getCoinNewsAndInsights(receipt.token?.coingeckoCoinId || null),
+      verifyMemoryByReceipt({
+        receiptId: receipt.id,
+        receiptHash: receipt.hash,
+        scope: receipt.mem0Decision?.scope || "agent",
+        agentId: receipt.agentId,
+        memoryId: receipt.mem0Decision?.id,
+      }),
+      receipt.intent.wallet && receipt.token?.mint
+        ? getWalletTradesCG(receipt.intent.wallet, receipt.token.mint).catch(() => null)
+        : Promise.resolve(null),
+    ]);
 
+  let executionReport = executionReportRes;
   const signal = linkedSignalId ? await kvGet<Signal>(`signal:${linkedSignalId}`) : null;
+
+  // Trustless on-chain VETO breach audit via CoinGecko wallets/{address}/trades
+  let onChainAudit: OnChainTradeAudit | null = null;
+  if (receipt.intent.wallet && receipt.token?.mint && walletTradesRes) {
+    const receiptMs = Date.parse(receipt.createdAt);
+    const afterReceipt = walletTradesRes.value.filter((t) => {
+      const ts = Date.parse(t.blockTimestamp);
+      return Number.isFinite(ts) && ts >= receiptMs - 60_000;
+    });
+    const tradedAfterReceipt = afterReceipt.length > 0;
+    const latestTxHash = afterReceipt[0]?.txHash || null;
+    const totalVolumeUsd = Math.round(afterReceipt.reduce((s, t) => s + t.volumeUsd, 0));
+    const breachDetectedOnChain = receipt.verdict === "VETO" && tradedAfterReceipt;
+
+    onChainAudit = {
+      checked: true,
+      wallet: receipt.intent.wallet,
+      matchedTradesCount: afterReceipt.length,
+      tradedAfterReceipt,
+      breachDetectedOnChain,
+      latestTxHash,
+      totalVolumeUsd,
+      detail: breachDetectedOnChain
+        ? `Independent CoinGecko on-chain audit caught ${afterReceipt.length} swap(s) ($${totalVolumeUsd.toLocaleString()}) on ${receipt.token.symbol} after VETO (tx ${latestTxHash?.slice(0, 10) || "on-chain"}…).`
+        : tradedAfterReceipt
+        ? `Verified ${afterReceipt.length} on-chain swap(s) ($${totalVolumeUsd.toLocaleString()}) for ${receipt.token.symbol} after issuance.`
+        : `Zero on-chain swaps on ${receipt.token.symbol} detected for vault since receipt issuance.`,
+      source: walletTradesRes.source,
+    };
+
+    if (breachDetectedOnChain && !executionReport) {
+      const saved = await saveExecutionReport(receipt.id, {
+        action: "executed",
+        txSignature: latestTxHash || undefined,
+      }).catch(() => null);
+      if (saved) executionReport = saved.report;
+    }
+  }
 
   let classification: ReplayClassification = "APPROVED_IN_PROGRESS";
   let summary = "Trade passed Versal policy checks and has no settled loss or policy breach recorded.";
@@ -220,9 +264,11 @@ export async function buildDisputeReplay(receiptId: string): Promise<DisputeRepl
   if (!integrity.hashValid) {
     classification = "DATA_TAMPERED";
     summary = "Stored receipt payload no longer matches its SHA-256 digest. Possible tampering detected.";
-  } else if (receipt.verdict === "VETO" && executionReport?.action === "executed") {
+  } else if (receipt.verdict === "VETO" && (onChainAudit?.breachDetectedOnChain || executionReport?.action === "executed")) {
     classification = "POLICY_BREACH_IGNORED_VETO";
-    summary = `Agent ignored a deterministic Versal VETO (${receipt.reasons[0] || "mandate violation"}) and executed anyway.`;
+    summary = onChainAudit?.breachDetectedOnChain
+      ? `Independent CoinGecko wallet trade audit proved the agent vault executed ${receipt.token?.symbol || receipt.intent.token} despite a deterministic VETO (${receipt.reasons[0] || "mandate violation"}).`
+      : `Agent ignored a deterministic Versal VETO (${receipt.reasons[0] || "mandate violation"}) and executed anyway.`;
   } else if (receipt.verdict === "VETO") {
     classification = "PREVENTED_LOSS_VETO";
     summary = `Versal blocked this trade before execution due to: ${receipt.reasons.join("; ") || "mandate risk"}.`;
@@ -255,7 +301,7 @@ export async function buildDisputeReplay(receiptId: string): Promise<DisputeRepl
       timestamp: receipt.createdAt,
     },
     {
-      step: "3. Deterministic Policy Gate (R1–R11)",
+      step: "3. Deterministic Policy Gate (R1–R13)",
       status: receipt.verdict === "VETO" ? "fail" : receipt.verdict === "CAUTION" ? "warn" : "ok",
       detail: `${receipt.rules.filter((r) => r.status === "pass").length} pass · ${receipt.rules.filter((r) => r.status === "warn").length} warn · ${receipt.rules.filter((r) => r.status === "fail").length} fail → Verdict: ${receipt.verdict}`,
       timestamp: receipt.createdAt,
@@ -306,6 +352,15 @@ export async function buildDisputeReplay(receiptId: string): Promise<DisputeRepl
     });
   }
 
+  if (onChainAudit?.checked) {
+    timeline.push({
+      step: `${timeline.length + 1}. On-Chain Vault Trade Audit (CoinGecko)`,
+      status: onChainAudit.breachDetectedOnChain ? "fail" : "ok",
+      detail: onChainAudit.detail,
+      timestamp: onChainAudit.source?.fetchedAt || new Date().toISOString(),
+    });
+  }
+
   return {
     receiptId: receipt.id,
     hashValid: integrity.hashValid,
@@ -318,6 +373,7 @@ export async function buildDisputeReplay(receiptId: string): Promise<DisputeRepl
     newsContext: newsRes.items,
     signal,
     executionReport,
+    onChainAudit,
     mem0Verification,
   };
 }

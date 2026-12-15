@@ -187,8 +187,8 @@ function ArbiterConsoleInner() {
   const anchorReceipt = receipt || recentReceipts[0] || null;
   const anchorPassed = anchorReceipt
     ? anchorReceipt.rules.filter((r) => r.status === "pass" || r.status === "skip").length
-    : 11;
-  const anchorTotal = anchorReceipt ? anchorReceipt.rules.length : 11;
+    : 13;
+  const anchorTotal = anchorReceipt ? anchorReceipt.rules.length : 13;
   const anchorPct = Math.round((anchorPassed / Math.max(1, anchorTotal)) * 100);
   const filledTicks = Math.round((anchorPct / 100) * 30);
 
@@ -591,7 +591,7 @@ function ArbiterConsoleInner() {
               disabled={loading}
               className="group btn-machined inline-flex items-center gap-2.5 rounded-full pl-5 pr-1.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
-              <span>{loading ? "Evaluating R1–R11..." : "Run Arbiter Check"}</span>
+              <span>{loading ? "Evaluating R1–R13..." : "Run Arbiter Check"}</span>
               <span className="size-6 rounded-full bg-[#090A0D] text-white inline-flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5">
                 {loading ? (
                   <RefreshCw className="size-3 animate-spin" />

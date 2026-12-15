@@ -350,7 +350,7 @@ export default function LandingPage() {
                         href={`/dashboard?token=${encodeURIComponent(topPool.baseMint)}`}
                         className="group btn-machined rounded-xl px-4 py-3 text-xs font-semibold flex items-center justify-between"
                       >
-                        <span>Run 11-Rule Arbiter Check on {topPool.baseSymbol}</span>
+                        <span>Run 13-Rule Arbiter Check on {topPool.baseSymbol}</span>
                         <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                       </Link>
                     </>
@@ -402,9 +402,9 @@ export default function LandingPage() {
                   <ShieldCheck className="size-5 text-white" strokeWidth={1.6} />
                 </div>
                 <div className="space-y-2 relative z-10">
-                  <h3 className="text-base font-medium text-white">11-Rule Policy Gate</h3>
+                  <h3 className="text-base font-medium text-white">13-Rule Policy Gate</h3>
                   <p className="text-xs text-fg-2 leading-relaxed">
-                    Fixed rules R1–R11 check copycat mints, pool reserve depth, constant-product slippage, mint/freeze authorities, RWA issuer exemptions, and LP-adjusted top-10 concentration.
+                    Fixed rules R1–R13 check copycat mints, pool reserve depth, slippage, mint/freeze authorities, RWA exemptions, LP-adjusted concentration, active LP drains, and 7d holder growth.
                   </p>
                 </div>
               </div>
@@ -544,7 +544,7 @@ export default function LandingPage() {
                       VERSAL
                     </text>
                     <text x="160" y="101" textAnchor="middle" fill="#93C5FD" fontSize="8.5" fontFamily="monospace">
-                      R1–R11
+                      R1–R13
                     </text>
                   </g>
 
@@ -611,10 +611,10 @@ export default function LandingPage() {
             <div className="lg:col-span-7 divide-y divide-white/[0.08] border-y border-white/[0.08]">
               <div className="py-7 flex items-baseline justify-between gap-4">
                 <div className="font-mono text-4xl sm:text-5xl font-medium tracking-tight text-white num">
-                  11 Rules
+                  13 Rules
                 </div>
                 <div className="text-xs sm:text-sm text-fg-2 text-right font-mono">
-                  Deterministic R1–R11 Policy Engine
+                  Deterministic R1–R13 Policy Engine
                 </div>
               </div>
 

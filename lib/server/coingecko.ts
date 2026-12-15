@@ -279,6 +279,35 @@ export interface TokenRef {
   imageUrl: string | null;
 }
 
+export interface PoolLiquidityFlow {
+  adds24hUsd: number;
+  removes24hUsd: number;
+  netFlow24hUsd: number;
+  removes60mUsd: number;
+  addCount: number;
+  removeCount: number;
+  latestEventAt: string | null;
+}
+
+export interface HoldersTrend {
+  startHolders: number;
+  endHolders: number;
+  changePct: number;
+  points: number;
+  days: string;
+}
+
+export interface WalletTradeRow {
+  kind: string;
+  blockTimestamp: string;
+  volumeUsd: number;
+  txHash: string;
+  poolAddress: string;
+  poolDex: string;
+  fromTokenAddress: string;
+  toTokenAddress: string;
+}
+
 // ---------------------------------------------------------------------------
 // Defensive parsers
 // ---------------------------------------------------------------------------
@@ -656,6 +685,164 @@ export async function getWalletPnlCG(
       source: res.source,
       trace: res.trace,
     };
+  } catch {
+    return null;
+  }
+}
+
+/** Pro/Analyst endpoint for recent pool add/remove liquidity events. */
+export async function getPoolLiquidityEvents(
+  poolAddress: string
+): Promise<Sourced<PoolLiquidityFlow> | null> {
+  if (getCoinGeckoMode().tier !== "pro" || !poolAddress) return null;
+  try {
+    const endpoint = `/onchain/networks/${SOLANA}/pools/${poolAddress}/liquidity_events`;
+    const res = await runCachedSdk<{ data?: JsonApiItem[] }>(
+      endpoint,
+      60_000,
+      "Inspect recent add/remove LP events",
+      (c) => c.onchain.networks.pools.liquidityEvents.get(poolAddress, { network: SOLANA, per_page: 25 })
+    );
+    const items = Array.isArray(res.value.data) ? res.value.data : [];
+    const nowMs = Date.now();
+    const dayAgoMs = nowMs - 86_400_000;
+    const hourAgoMs = nowMs - 3_600_000;
+
+    let adds24hUsd = 0;
+    let removes24hUsd = 0;
+    let removes60mUsd = 0;
+    let addCount = 0;
+    let removeCount = 0;
+    let latestEventAt: string | null = null;
+
+    for (const item of items) {
+      const a = item.attributes || {};
+      const ts = a.block_timestamp ? String(a.block_timestamp) : null;
+      if (ts && (!latestEventAt || ts > latestEventAt)) latestEventAt = ts;
+      const ms = ts ? Date.parse(ts) : NaN;
+      const in24h = Number.isFinite(ms) ? ms >= dayAgoMs : true;
+      const in60m = Number.isFinite(ms) && ms >= hourAgoMs;
+      const usd = num(a.volume_in_usd);
+      if (a.kind === "add") {
+        if (in24h) {
+          adds24hUsd += usd;
+          addCount++;
+        }
+      } else if (a.kind === "remove") {
+        if (in24h) {
+          removes24hUsd += usd;
+          removeCount++;
+        }
+        if (in60m) {
+          removes60mUsd += usd;
+        }
+      }
+    }
+
+    return {
+      value: {
+        adds24hUsd: Math.round(adds24hUsd),
+        removes24hUsd: Math.round(removes24hUsd),
+        netFlow24hUsd: Math.round(adds24hUsd - removes24hUsd),
+        removes60mUsd: Math.round(removes60mUsd),
+        addCount,
+        removeCount,
+        latestEventAt,
+      },
+      source: res.source,
+      trace: res.trace,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Pro/Analyst endpoint for historical unique token holders chart. */
+export async function getTokenHoldersChart(
+  mint: string,
+  days: "7" | "30" = "7"
+): Promise<Sourced<HoldersTrend> | null> {
+  if (getCoinGeckoMode().tier !== "pro" || !mint) return null;
+  try {
+    const endpoint = `/onchain/networks/${SOLANA}/tokens/${mint}/holders_chart?days=${days}`;
+    const res = await runCachedSdk<{ data?: JsonApiItem }>(
+      endpoint,
+      300_000,
+      `Inspect ${days}d token holder count trend`,
+      (c) => c.onchain.networks.tokens.holdersChart.get(mint, { network: SOLANA, days })
+    );
+    const rawList: unknown[] = Array.isArray(res.value.data?.attributes?.token_holders_list)
+      ? res.value.data.attributes.token_holders_list
+      : [];
+    const parsed = rawList
+      .map((entry) => {
+        if (!Array.isArray(entry) || entry.length < 2) return null;
+        const tsRaw = entry[0];
+        const ts = typeof tsRaw === "number" ? tsRaw : Date.parse(String(tsRaw));
+        const count = num(entry[1]);
+        if (!Number.isFinite(ts) || count <= 0) return null;
+        return { ts, count };
+      })
+      .filter((p): p is { ts: number; count: number } => Boolean(p))
+      .sort((a, b) => a.ts - b.ts);
+
+    const startHolders = parsed[0]?.count ?? 0;
+    const endHolders = parsed[parsed.length - 1]?.count ?? 0;
+    const changePct =
+      startHolders > 0
+        ? Number((((endHolders - startHolders) / startHolders) * 100).toFixed(2))
+        : 0;
+
+    return {
+      value: {
+        startHolders,
+        endHolders,
+        changePct,
+        points: parsed.length,
+        days,
+      },
+      source: res.source,
+      trace: res.trace,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Pro/Analyst endpoint for querying an address's on-chain swaps (trustless breach audit). */
+export async function getWalletTradesCG(
+  address: string,
+  mint?: string
+): Promise<Sourced<WalletTradeRow[]> | null> {
+  if (getCoinGeckoMode().tier !== "pro" || !address) return null;
+  try {
+    const endpoint = `/onchain/networks/${SOLANA}/wallets/${address}/trades${mint ? `?token=${mint}` : ""}`;
+    const res = await runCachedSdk<{ data?: JsonApiItem[] }>(
+      endpoint,
+      45_000,
+      "Audit on-chain wallet trades",
+      (c) =>
+        c.onchain.networks.wallets.trades.get(address, {
+          network: SOLANA,
+          token: mint || undefined,
+          per_page: 25,
+        })
+    );
+    const items = Array.isArray(res.value.data) ? res.value.data : [];
+    const rows: WalletTradeRow[] = items.map((item) => {
+      const a = item.attributes || {};
+      return {
+        kind: String(a.kind || ""),
+        blockTimestamp: String(a.block_timestamp || ""),
+        volumeUsd: num(a.volume_in_usd),
+        txHash: String(a.tx_hash || ""),
+        poolAddress: String(a.pool_address || ""),
+        poolDex: String(a.pool_dex || ""),
+        fromTokenAddress: String(a.from_token_address || ""),
+        toTokenAddress: String(a.to_token_address || ""),
+      };
+    });
+    return { value: rows, source: res.source, trace: res.trace };
   } catch {
     return null;
   }

@@ -51,7 +51,7 @@ export default function RadarPage() {
             <span>Solana Token Radar</span>
           </h1>
           <p className="text-xs sm:text-sm text-fg-2 mt-0.5">
-            Live Solana DEX pools and tokenized stocks (RWAs) screened via CoinGecko API. Select any pool to run all 11 rules.
+            Live Solana DEX pools and tokenized stocks (RWAs) screened via CoinGecko API. Select any pool to run all 13 rules.
           </p>
         </div>
 

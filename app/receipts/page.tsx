@@ -251,6 +251,20 @@ export default function ReceiptsPage() {
                                     : "MEM0 UNVERIFIED"}
                                 </span>
                               )}
+                              {replay.onChainAudit?.checked && (
+                                <span
+                                  className={cn(
+                                    "rounded px-2 py-0.5 text-[9.5px] font-semibold border",
+                                    replay.onChainAudit.breachDetectedOnChain
+                                      ? "border-rose-400/40 bg-rose-500/12 text-rose-300"
+                                      : "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
+                                  )}
+                                >
+                                  {replay.onChainAudit.breachDetectedOnChain
+                                    ? "ON-CHAIN VETO BREACH"
+                                    : "ON-CHAIN AUDITED"}
+                                </span>
+                              )}
                             </div>
                           </div>
 

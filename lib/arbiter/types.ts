@@ -116,10 +116,26 @@ export interface MarketSnapshot {
     realizedPnlUsd?: number | null;
     unrealizedPnlUsd?: number | null;
   } | null;
+  liquidityFlow?: {
+    adds24hUsd: number;
+    removes24hUsd: number;
+    netFlow24hUsd: number;
+    removes60mUsd: number;
+    addCount: number;
+    removeCount: number;
+    latestEventAt: string | null;
+  } | null;
+  holdersTrend?: {
+    startHolders: number;
+    endHolders: number;
+    changePct: number;
+    points: number;
+    days: string;
+  } | null;
 }
 
 export interface RuleResult {
-  id: string; // R1..R11
+  id: string; // R1..R13
   name: string;
   status: RuleStatus;
   observed: string;
@@ -258,6 +274,18 @@ export type ReplayClassification =
   | "POLICY_FOLLOWED_WIN"
   | "APPROVED_IN_PROGRESS";
 
+export interface OnChainTradeAudit {
+  checked: boolean;
+  wallet: string | null;
+  matchedTradesCount: number;
+  tradedAfterReceipt: boolean;
+  breachDetectedOnChain: boolean;
+  latestTxHash: string | null;
+  totalVolumeUsd: number;
+  detail: string;
+  source?: SourceRef;
+}
+
 export interface DisputeReplayResult {
   receiptId: string;
   hashValid: boolean;
@@ -275,6 +303,7 @@ export interface DisputeReplayResult {
   newsContext: NewsContextItem[];
   signal: Signal | null;
   executionReport: ExecutionReport | null;
+  onChainAudit?: OnChainTradeAudit | null;
   mem0Verification?: Mem0Verification;
 }
 

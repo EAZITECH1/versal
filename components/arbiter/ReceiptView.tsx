@@ -153,7 +153,7 @@ export function ReceiptView({
           <div className="flex items-center gap-2">
             <Shield className="size-3.5 text-electric-hi" strokeWidth={1.75} />
             <h3 className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
-              Deterministic Policy Rules (R1–R11)
+              Deterministic Policy Rules (R1–R13)
             </h3>
           </div>
           <span className="font-mono text-[10px] text-fg-3">

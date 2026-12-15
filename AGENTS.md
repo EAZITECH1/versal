@@ -1,7 +1,7 @@
 # Versal Project Rules
 
 ## Architecture Rules
-- **Deterministic Arbiter First:** Policy rules (`R1–R11` in `lib/arbiter/engine.ts`) determine `APPROVE`, `CAUTION`, or `VETO`. The LLM (`lib/server/llm.ts`) only writes plain-English summaries and must never alter a verdict.
+- **Deterministic Arbiter First:** Policy rules (`R1–R13` in `lib/arbiter/engine.ts`) determine `APPROVE`, `CAUTION`, or `VETO`. The LLM (`lib/server/llm.ts`) only writes plain-English summaries and must never alter a verdict.
 - **No Mock or Hardcoded Market Data:** All prices, pool reserves, security flags, holders, smart-money traders, wallet balances, and news must come from live APIs.
 - **Mem0 Metadata Filters:** Always pass `metadata.mint` when recalling token risk memory (`R10`) and `metadata.receipt_hash` when cross-checking receipts in `lib/server/memory.ts`.
 
