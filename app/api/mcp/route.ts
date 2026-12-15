@@ -4,7 +4,7 @@ import { resolveCaller } from "@/lib/arbiter/auth-context";
 import { analyzeWhyMoved, runArbiterCheck } from "@/lib/arbiter/engine";
 import { createVerifiedSignal, SignalVetoError } from "@/lib/arbiter/signals";
 import { getAgentReputation } from "@/lib/arbiter/agents";
-import { getReceipt, verifyReceiptIntegrity } from "@/lib/arbiter/receipts";
+import { getReceipt, saveExecutionReport, verifyReceiptIntegrity } from "@/lib/arbiter/receipts";
 
 const TOOLS = [
   {
@@ -40,7 +40,7 @@ const TOOLS = [
   {
     name: "versal_register_signal",
     description:
-      "Register an arbiter-gated 24h LONG signal on Solana. Automatically blocks (vetoes) tokens that fail Versal mandate checks.",
+      "Register an arbiter-gated 24h LONG trade call for an AI agent on Solana. Automatically vetoes tokens that fail Versal mandate checks.",
     inputSchema: {
       type: "object",
       properties: {
@@ -73,6 +73,20 @@ const TOOLS = [
         receiptId: { type: "string" },
       },
       required: ["receiptId"],
+    },
+  },
+  {
+    name: "versal_report_execution",
+    description:
+      "Report whether an AI agent executed or skipped a proposed trade after receiving a Versal receipt. Executing on a VETO logs a policy breach to Mem0 and penalizes agent reputation.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        receiptId: { type: "string", description: "Versal receipt ID returned by versal_check_trade" },
+        action: { type: "string", enum: ["executed", "skipped"], description: "Whether the agent executed or skipped the trade" },
+        txSignature: { type: "string", description: "Optional Solana transaction signature if executed" },
+      },
+      required: ["receiptId", "action"],
     },
   },
 ];
@@ -190,6 +204,20 @@ async function callTool(name: string, args: Record<string, unknown>, req: Reques
       if (!receipt) return { found: false, receiptId };
       const integrity = await verifyReceiptIntegrity(receipt);
       return { found: true, integrity, verdict: receipt.verdict, token: receipt.token, solana: receipt.solana };
+    }
+
+    case "versal_report_execution": {
+      const input = z
+        .object({
+          receiptId: z.string().min(1),
+          action: z.enum(["executed", "skipped"]),
+          txSignature: z.string().optional(),
+        })
+        .parse(args);
+      return await saveExecutionReport(input.receiptId, {
+        action: input.action,
+        txSignature: input.txSignature,
+      });
     }
 
     default:

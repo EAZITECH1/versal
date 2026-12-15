@@ -6,11 +6,13 @@ import { Terminal, RefreshCw, CheckCircle2, XOctagon, Clock, Plus } from "lucide
 import { CandlestickChart } from "@/components/cards/CandlestickChart";
 import { formatUsd, cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/time";
-import type { Signal } from "@/lib/arbiter/types";
+import type { Agent, Signal } from "@/lib/arbiter/types";
 
-export default function SignalsPage() {
+export default function AgentCallsPage() {
   const [signals, setSignals] = React.useState<Signal[]>([]);
   const [selected, setSelected] = React.useState<Signal | null>(null);
+  const [agents, setAgents] = React.useState<Agent[]>([]);
+  const [agentId, setAgentId] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [settlingId, setSettlingId] = React.useState<string | null>(null);
 
@@ -40,6 +42,15 @@ export default function SignalsPage() {
 
   React.useEffect(() => {
     loadSignals();
+    fetch("/api/v1/agents", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.agents?.length) {
+          setAgents(d.agents);
+          setAgentId(d.agents[0].id);
+        }
+      })
+      .catch(() => null);
   }, [loadSignals]);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -56,18 +67,19 @@ export default function SignalsPage() {
           targetPct: Number(targetPct) || 8,
           stopPct: Number(stopPct) || 5,
           thesis: thesis.trim(),
+          agentId: agentId || undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         setFormMsg({
           ok: false,
-          text: data.error || "Signal rejected by Versal Arbiter",
+          text: data.error || "Agent call rejected by Versal Arbiter",
         });
       } else {
         setFormMsg({
           ok: true,
-          text: `Signal ${data.signal.id} published (Receipt ${data.receipt.id}, verdict ${data.receipt.verdict}).`,
+          text: `Agent call ${data.signal.id} logged (Receipt ${data.receipt.id}, verdict ${data.receipt.verdict}).`,
         });
         setThesis("");
         await loadSignals();
@@ -97,26 +109,26 @@ export default function SignalsPage() {
     <div className="space-y-5 max-w-[1200px]">
       <div>
         <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-fg-3">
-          [ ARBITER-GATED SIGNALS ]
+          [ AUTONOMOUS EXECUTION TRACKING ]
         </div>
         <h1 className="text-2xl font-medium text-white tracking-tight mt-0.5 flex items-center gap-2">
           <Terminal className="size-5 text-mint" strokeWidth={1.75} />
-          <span>Verified Signals</span>
+          <span>Agent Calls</span>
         </h1>
         <p className="text-xs sm:text-sm text-fg-2 mt-0.5">
-          Every signal must pass the Versal Arbiter first, then settles against CoinGecko pool OHLCV candles and writes its post-mortem to Mem0.
+          Every AI agent trade call must pass the Versal Arbiter first, then settles against 24h CoinGecko pool OHLCV candles to update agent win rate and write Mem0 post-mortems.
         </p>
       </div>
 
-      {/* Create Arbiter-Gated Signal */}
+      {/* Create Arbiter-Gated Agent Call */}
       <div className="terminal-panel p-4 sm:p-5 space-y-3">
         <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
-          Register Arbiter-Gated 24h LONG Signal
+          Log Arbiter-Gated 24h LONG Agent Call
         </div>
         <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-          <div className="sm:col-span-3 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
-              Solana Token / Mint
+              Token / Mint
             </label>
             <input
               type="text"
@@ -124,6 +136,26 @@ export default function SignalsPage() {
               onChange={(e) => setToken(e.target.value)}
               className="terminal-input w-full h-9 rounded-lg px-3 text-xs font-mono outline-none"
             />
+          </div>
+          <div className="sm:col-span-2 space-y-1.5">
+            <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+              Agent
+            </label>
+            <select
+              value={agentId}
+              onChange={(e) => setAgentId(e.target.value)}
+              className="terminal-input w-full h-9 rounded-lg px-2.5 text-xs font-mono outline-none"
+            >
+              {agents.length === 0 ? (
+                <option value="">Default Agent</option>
+              ) : (
+                agents.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))
+              )}
+            </select>
           </div>
           <div className="sm:col-span-2 space-y-1.5">
             <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
@@ -149,15 +181,15 @@ export default function SignalsPage() {
               className="terminal-input w-full h-9 rounded-lg px-3 text-xs font-mono outline-none num"
             />
           </div>
-          <div className="sm:col-span-3 space-y-1.5">
+          <div className="sm:col-span-2 space-y-1.5">
             <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
-              Thesis
+              Agent Thesis
             </label>
             <input
               type="text"
               value={thesis}
               onChange={(e) => setThesis(e.target.value)}
-              placeholder="Volume expansion above VWAP"
+              placeholder="Volume above VWAP"
               className="terminal-input w-full h-9 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
             />
           </div>
@@ -168,7 +200,7 @@ export default function SignalsPage() {
               className="btn-machined w-full h-9 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               <Plus className="size-3.5" />
-              <span>{creating ? "Checking..." : "Publish"}</span>
+              <span>{creating ? "Checking..." : "Log Call"}</span>
             </button>
           </div>
         </form>
@@ -196,11 +228,11 @@ export default function SignalsPage() {
         stopPrice={selected?.stop}
       />
 
-      {/* Signal Ledger */}
+      {/* Agent Call Ledger */}
       <div className="terminal-panel overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between bg-white/[0.015]">
           <h2 className="font-mono text-xs uppercase tracking-wider font-semibold text-white">
-            Signal Ledger ({signals.length})
+            Agent Call Ledger ({signals.length})
           </h2>
           <button
             type="button"
@@ -215,7 +247,7 @@ export default function SignalsPage() {
         <div className="p-4 sm:p-5">
           {signals.length === 0 ? (
             <p className="font-mono text-xs text-fg-3 py-8 text-center">
-              No verified signals yet. Publish one above or from the Arbiter Console.
+              No agent calls logged yet. Register one above, via MCP <code className="text-white">versal_register_signal</code>, or from the Arbiter Console.
             </p>
           ) : (
             <div className="space-y-3">
@@ -235,6 +267,9 @@ export default function SignalsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-semibold text-white">{s.symbol}</span>
+                        <span className="rounded border border-white/10 bg-[#08090B] px-1.5 py-0.5 font-mono text-[10px] text-fg-2">
+                          {s.agentId}
+                        </span>
                         <span className="rounded border border-emerald-400/30 bg-emerald-500/10 text-emerald-300 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold">
                           LONG
                         </span>

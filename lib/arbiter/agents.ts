@@ -15,7 +15,7 @@ function hashKey(raw: string): string {
 export async function createAgent(input: {
   ownerId: string;
   name: string;
-  kind: "human" | "bot";
+  kind: Agent["kind"];
   mandate?: Partial<Mandate>;
   withApiKey?: boolean;
 }): Promise<{ agent: Agent; apiKey: string | null }> {
@@ -69,17 +69,17 @@ export async function listAgents(ownerId?: string | null): Promise<Agent[]> {
 }
 
 /**
- * Ensures a signed-in user starts with a Human Workspace agent and a Playground Bot.
+ * Ensures a signed-in operator starts with two pre-configured AI agents.
  */
 export async function ensureDefaultAgents(ownerId: string): Promise<Agent[]> {
   const existing = await listAgents(ownerId);
   if (existing.length > 0) return existing;
 
-  const [humanRes, botRes] = await Promise.all([
-    createAgent({ ownerId, name: "My Signal Desk", kind: "human", withApiKey: false }),
-    createAgent({ ownerId, name: "Solana Momentum Bot", kind: "bot", withApiKey: true }),
+  const [autoRes, mcpRes] = await Promise.all([
+    createAgent({ ownerId, name: "Solana Momentum Agent", kind: "autonomous", withApiKey: true }),
+    createAgent({ ownerId, name: "MCP Research Agent", kind: "mcp", withApiKey: true }),
   ]);
-  return [botRes.agent, humanRes.agent];
+  return [autoRes.agent, mcpRes.agent];
 }
 
 export async function updateAgentMandate(

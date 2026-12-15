@@ -6,15 +6,14 @@ import { useSearchParams } from "next/navigation";
 import {
   ShieldCheck,
   SlidersHorizontal,
-  Wallet,
   RefreshCw,
   ChevronDown,
   ChevronUp,
   ArrowRight,
+  Check,
 } from "lucide-react";
 import { ReceiptView } from "@/components/arbiter/ReceiptView";
 import { VerdictBadge } from "@/components/arbiter/VerdictBadge";
-import { connectPhantomReadOnly } from "@/lib/client/phantom";
 import {
   DEFAULT_MANDATE,
   type Agent,
@@ -58,7 +57,8 @@ function ArbiterConsoleInner() {
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [receipt, setReceipt] = React.useState<Receipt | null>(null);
-  const [walletMsg, setWalletMsg] = React.useState<string | null>(null);
+  const [savingMandate, setSavingMandate] = React.useState(false);
+  const [mandateNotice, setMandateNotice] = React.useState<string | null>(null);
   const [publishing, setPublishing] = React.useState(false);
   const [signalNotice, setSignalNotice] = React.useState<string | null>(null);
 
@@ -92,14 +92,28 @@ function ArbiterConsoleInner() {
       .catch(() => null);
   }, []);
 
-  const handleConnectPhantom = async () => {
-    setWalletMsg(null);
-    const res = await connectPhantomReadOnly();
-    if (res.address) {
-      setWallet(res.address);
-      setWalletMsg("Connected read-only via Phantom");
-    } else if (res.error) {
-      setWalletMsg(res.error);
+  const saveMandateToAgent = async () => {
+    if (!agentId || savingMandate) return;
+    setSavingMandate(true);
+    setMandateNotice(null);
+    try {
+      const res = await fetch(`/api/v1/agents/${encodeURIComponent(agentId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mandate }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMandateNotice(data.error || "Could not save mandate");
+      } else {
+        setAgents((prev) =>
+          prev.map((a) => (a.id === agentId ? { ...a, mandate } : a))
+        );
+        const selectedAgent = agents.find((a) => a.id === agentId);
+        setMandateNotice(`Saved mandate to ${selectedAgent?.name || agentId}`);
+      }
+    } finally {
+      setSavingMandate(false);
     }
   };
 
@@ -157,7 +171,7 @@ function ArbiterConsoleInner() {
         setSignalNotice(data.error || "Could not publish signal");
       } else {
         setSignalNotice(
-          `Signal ${data.signal.id} locked at ${formatUsd(data.signal.entry)}. View it in Verified Signals.`
+          `Agent Call ${data.signal.id} locked at ${formatUsd(data.signal.entry)}. View it in Agent Calls.`
         );
       }
     } finally {
@@ -407,37 +421,24 @@ function ArbiterConsoleInner() {
               </div>
             </div>
 
-            {/* Wallet & Rationale */}
+            {/* Agent Vault & Rationale */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
               <div className="sm:col-span-6 space-y-1.5">
                 <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
-                  Optional Wallet Address (R9 Position Cap)
+                  Agent Vault / Treasury Address (Optional · R9 Cap)
                 </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={wallet}
-                    onChange={(e) => setWallet(e.target.value)}
-                    placeholder="Solana address or Phantom..."
-                    className="terminal-input flex-1 h-10 rounded-lg px-3 text-xs font-mono placeholder:text-fg-3 outline-none min-w-0"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleConnectPhantom}
-                    className="glass-pill inline-flex items-center gap-1.5 rounded-lg px-3 h-10 text-xs font-medium text-white hover:bg-white/[0.06] shrink-0 cursor-pointer"
-                  >
-                    <Wallet className="size-3.5 text-mint" strokeWidth={1.75} />
-                    <span>Phantom</span>
-                  </button>
-                </div>
-                {walletMsg && (
-                  <p className="font-mono text-[10.5px] text-mint">{walletMsg}</p>
-                )}
+                <input
+                  type="text"
+                  value={wallet}
+                  onChange={(e) => setWallet(e.target.value)}
+                  placeholder="Solana agent vault public key..."
+                  className="terminal-input w-full h-10 rounded-lg px-3 text-xs font-mono placeholder:text-fg-3 outline-none"
+                />
               </div>
 
               <div className="sm:col-span-6 space-y-1.5">
                 <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
-                  Agent / Trade Rationale (Optional)
+                  Agent Execution Rationale (Optional)
                 </label>
                 <input
                   type="text"
@@ -554,6 +555,27 @@ function ArbiterConsoleInner() {
                       className="w-full accent-[#2DD4BF]"
                     />
                   </div>
+
+                  {agentId && (
+                    <div className="sm:col-span-2 lg:col-span-4 pt-2 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[10.5px] text-fg-3">
+                        {mandateNotice ? (
+                          <span className="text-mint">{mandateNotice}</span>
+                        ) : (
+                          "Persist these thresholds to the selected AI agent profile."
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={saveMandateToAgent}
+                        disabled={savingMandate}
+                        className="glass-pill inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-[11px] font-medium text-white hover:bg-white/[0.08] cursor-pointer disabled:opacity-50"
+                      >
+                        <Check className="size-3 text-mint" />
+                        <span>{savingMandate ? "Saving..." : "Save Mandate to Agent"}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

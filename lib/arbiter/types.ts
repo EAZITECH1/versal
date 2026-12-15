@@ -220,11 +220,13 @@ export interface Signal {
   memoryId?: string | null;
 }
 
+export type AgentKind = "autonomous" | "mcp" | "copy-guard";
+
 export interface Agent {
   id: string;
   ownerId: string;
   name: string;
-  kind: "human" | "bot";
+  kind: AgentKind | "bot" | "human";
   apiKeyHash: string | null;
   apiKeyPrefix: string | null;
   mandate: Mandate;

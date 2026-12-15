@@ -23,7 +23,7 @@ import {
 
 const ROUTE_TITLES: Record<string, string> = {
   "/dashboard": "Arbiter Console",
-  "/signals": "Verified Signals",
+  "/signals": "Agent Calls",
   "/radar": "Token Radar",
   "/agents": "Agents & MCP",
   "/receipts": "Receipts & Replay",

@@ -126,9 +126,9 @@ export default function LandingPage() {
               </h1>
 
               <p className="text-base sm:text-[17px] text-fg-2 leading-relaxed max-w-[56ch]">
-                Versal is a deterministic pre-trade arbiter and tamper-evident receipt engine.
-                Before an AI agent swaps—or a human follows a signal—Versal inspects live CoinGecko
-                pool depth, slippage, mint/freeze authorities, LP-adjusted holders, and Mem0 risk
+                Versal is a deterministic pre-trade arbiter and tamper-evident receipt engine built for
+                autonomous Solana AI trading agents. Before any bot swaps over MCP or REST, Versal inspects
+                live CoinGecko pool depth, slippage, mint/freeze authorities, LP-adjusted holders, and Mem0 risk
                 memory to issue an{" "}
                 <strong className="font-mono text-sm text-emerald-300">APPROVE</strong>,{" "}
                 <strong className="font-mono text-sm text-amber-300">CAUTION</strong>, or{" "}
@@ -168,6 +168,10 @@ export default function LandingPage() {
                   <strong className="text-white uppercase">
                     {status?.mem0?.mode || "mem0-cloud"}
                   </strong>
+                </span>
+                <span>
+                  MCP:{" "}
+                  <strong className="text-white">/api/mcp (6 Tools)</strong>
                 </span>
                 <span>
                   SOLANA SLOT:{" "}
@@ -411,9 +415,9 @@ export default function LandingPage() {
                   <Wallet className="size-5 text-mint" strokeWidth={1.6} />
                 </div>
                 <div className="space-y-2 relative z-10">
-                  <h3 className="text-base font-medium text-white">Zero-Custody Wallet Guard</h3>
+                  <h3 className="text-base font-medium text-white">Zero-Custody Agent Vault Guard</h3>
                   <p className="text-xs text-fg-2 leading-relaxed">
-                    Read-only Solana wallet &amp; Phantom inspection enforces position sizing limits (Rule R9) against live CoinGecko balances—without touching private keys.
+                    Read-only inspection of any autonomous agent&apos;s Solana vault address enforces position sizing limits (Rule R9) against live CoinGecko balances—without touching private keys.
                   </p>
                 </div>
               </div>
@@ -616,7 +620,7 @@ export default function LandingPage() {
 
               <div className="py-7 flex items-baseline justify-between gap-4">
                 <div className="font-mono text-4xl sm:text-5xl font-medium tracking-tight text-white num">
-                  5 Tools
+                  6 Tools
                 </div>
                 <div className="text-xs sm:text-sm text-fg-2 text-right font-mono">
                   Streamable JSON-RPC MCP at /api/mcp

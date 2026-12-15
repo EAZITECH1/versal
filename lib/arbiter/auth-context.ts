@@ -40,7 +40,7 @@ export async function resolveCaller(req: Request, requestedAgentId?: string | nu
       ? (await getAgent(requestedAgentId)) || agents[0]
       : agents[0];
     return {
-      agentId: chosen?.id || `human_${userId}`,
+      agentId: chosen?.id || `ag_operator_${userId}`,
       ownerId: userId,
       mandate: chosen?.mandate,
       via: "session",

@@ -29,12 +29,12 @@ function SignInContent() {
               </span>
             </Link>
             <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-fg-3">
-              [ AUTHENTICATE WORKSPACE ]
+              [ AGENT OPERATOR CONSOLE ]
             </div>
           </div>
 
           <p className="text-sm text-fg-2 leading-relaxed">
-            Sign in to open your Versal Arbiter Console, manage AI agent API keys, and inspect Mem0 risk memory.
+            Sign in as an agent operator to configure deterministic mandates, issue API keys, and audit Mem0 risk memory.
           </p>
 
           <button

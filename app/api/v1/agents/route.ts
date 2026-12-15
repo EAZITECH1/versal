@@ -5,7 +5,7 @@ import { createAgent, ensureDefaultAgents, getAgentReputation, listAgents } from
 
 const CreateSchema = z.object({
   name: z.string().min(2).max(48),
-  kind: z.enum(["human", "bot"]).default("bot"),
+  kind: z.enum(["autonomous", "mcp", "copy-guard", "bot"]).default("autonomous"),
   mandate: z
     .object({
       minLiquidityUsd: z.coerce.number().min(0).optional(),
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
       name: parsed.data.name,
       kind: parsed.data.kind,
       mandate: parsed.data.mandate,
-      withApiKey: parsed.data.kind === "bot",
+      withApiKey: true,
     });
     const reputation = await getAgentReputation(agent.id);
     return NextResponse.json({

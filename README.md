@@ -1,6 +1,6 @@
 # Versal
 
-**Verifiable Pre-Trade Arbiter & Grounded Risk Memory for Solana AI Trading Agents and Human Signals.**
+**Verifiable Pre-Trade Arbiter & Grounded Risk Memory for Autonomous Solana AI Trading Agents.**
 
 *Data by Coingecko API.*
 
@@ -8,7 +8,7 @@
 
 ## Why Versal
 
-AI trading agents with wallets fail in one transaction when they confuse ticker copycats, ignore thin Solana pool reserves, miss active freeze authorities, or repeat past mistakes. Human signal consumers face the same blind spot: cherry-picked calls with hidden execution risk.
+Autonomous AI trading agents with capital fail in one transaction when they confuse ticker copycats, ignore thin Solana pool reserves, miss active freeze authorities, or repeat past mistakes. Operator teams have no reliable way to tell whether a loss came from market movement or an agent ignoring policy.
 
 Versal sits in front of execution as a **deterministic policy arbiter**:
 
@@ -22,7 +22,7 @@ Versal sits in front of execution as a **deterministic policy arbiter**:
 ## Architecture
 
 ```text
-AI Agent (MCP / REST) or Human (UI)
+AI Agent (MCP / REST / Operator Console)
    │
    ▼  Trade Intent (token, side, USD size, optional wallet)
 ┌──────────────────────────────────────────────────────────┐
@@ -37,7 +37,7 @@ AI Agent (MCP / REST) or Human (UI)
    │
    ├──► /verify/[id] (Public client-side WebCrypto verifier + Tamper Test)
    ├──► /receipts    (Dispute Replay: Market Move vs Policy Breach)
-   └──► /signals     (24h CoinGecko OHLCV Settlement → Mem0 Post-Mortem)
+   └──► /signals     (24h CoinGecko OHLCV Agent Call Settlement → Mem0 Post-Mortem)
 ```
 
 ---
@@ -51,7 +51,7 @@ All market, pool, security, holder, smart-money, and OHLCV data in Versal flows 
 - **LP-Adjusted Top-10 Holders:** `/onchain/networks/solana/tokens/{mint}/top_holders` (`R7`) excludes liquidity pool and burn addresses so healthy LP pools don't trigger false concentration warnings.
 - **Smart Money Top Traders:** `/onchain/networks/solana/tokens/{mint}/top_traders` (`R11`) checks whether top traders are accumulating or have already exited.
 - **Wallet Balances & PnL:** `/onchain/wallets/{address}/balances` and `/onchain/wallets/{address}/pnl` (`R9` position-cap check).
-- **24h OHLCV Settlement & Charts:** `/onchain/networks/solana/pools/{pool}/ohlcv/{minute|hour|day}` settles verified signals chronologically against actual candle highs and lows.
+- **24h OHLCV Settlement & Charts:** `/onchain/networks/solana/pools/{pool}/ohlcv/{minute|hour|day}` settles logged agent trade calls chronologically against actual candle highs and lows.
 - **Token Radar & Dispute Context:** `/onchain/pools/megafilter`, `/onchain/networks/solana/trending_pools`, `/onchain/networks/solana/new_pools`, and `/news`.
 - **Full Traceability:** Every call records an `ApiTrace` visible in the UI under **Show the API**.
 
@@ -63,7 +63,7 @@ Versal stays **non-custodial and zero-wallet by default** (no private keys ever 
 
 - **Live Mainnet Slot Stamping (`lib/server/solana.ts`):** Every receipt records the live confirmed Solana mainnet slot from `getSlot`.
 - **Direct RPC Token Audit Fallback:** `getAccountInfo` (`jsonParsed`), `getTokenSupply`, and `getTokenLargestAccounts` verify mint/freeze authorities and LP-adjusted top accounts directly on Solana.
-- **Read-Only Wallet Awareness (`R9`):** Traders or agents can paste any Solana address or connect Phantom read-only (`lib/client/phantom.ts`) to enforce max position % of total wallet equity.
+- **Read-Only Agent Vault Awareness (`R9`):** AI agents or operators can pass any Solana agent vault/treasury public key to enforce max position % of total vault equity.
 
 ---
 
@@ -86,6 +86,7 @@ Every write uses `infer: false` and attaches structured `metadata` (`mint`, `sym
   - `versal_register_signal`
   - `versal_get_reputation`
   - `versal_verify_receipt`
+  - `versal_report_execution`
 - **REST v1:**
   - `POST /api/v1/arbiter/check` (optional `x-api-key: vsl_live_...`)
   - `GET /api/v1/receipts/[id]` and `GET /api/v1/receipts/[id]/replay`

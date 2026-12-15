@@ -81,7 +81,7 @@ export function ReceiptView({
                 onClick={() => onPublishSignal(receipt)}
                 className="btn-machined rounded-lg px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer"
               >
-                {publishing ? "Publishing..." : "Publish 24h Signal"}
+                {publishing ? "Logging..." : "Log as 24h Agent Call"}
               </button>
             )}
             {showActions && receipt.id !== "preview" && (

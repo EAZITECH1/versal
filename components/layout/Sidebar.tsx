@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Arbiter Console", icon: ShieldCheck },
-  { href: "/signals", label: "Verified Signals", icon: Terminal },
+  { href: "/signals", label: "Agent Calls", icon: Terminal },
   { href: "/radar", label: "Token Radar", icon: Radar },
   { href: "/agents", label: "Agents & MCP", icon: Bot },
   { href: "/receipts", label: "Receipts & Replay", icon: FileCheck2 },
