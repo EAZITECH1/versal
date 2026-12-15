@@ -15,23 +15,27 @@ function Overlay() {
   return <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in" />;
 }
 
-/** Centered glass modal. */
+/** Centered modal rendered inside a flexbox overlay so it never clips off-screen. */
 export function DialogContent({ className, children, ...props }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>) {
   return (
     <DialogPrimitive.Portal>
-      <Overlay />
-      <DialogPrimitive.Content
-        className={cn(
-          "glass fixed left-1/2 top-1/2 z-50 w-[min(92vw,440px)] max-h-[88dvh] overflow-y-auto scroll-panel -translate-x-1/2 -translate-y-1/2 bg-ink-2/90 p-6 outline-none focus:outline-none focus-visible:outline-none",
-          className
-        )}
-        {...props}
-      >
-        {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-full p-1.5 text-fg-2 hover:bg-white/10 hover:text-white cursor-pointer" aria-label="Close">
-          <X className="size-4" />
-        </DialogPrimitive.Close>
-      </DialogPrimitive.Content>
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto data-[state=open]:animate-in">
+        <DialogPrimitive.Content
+          className={cn(
+            "relative z-50 w-[min(94vw,460px)] max-h-[88dvh] overflow-y-auto scroll-panel rounded-2xl border border-white/[0.12] bg-[#0D0F13] p-6 shadow-2xl outline-none focus:outline-none focus-visible:outline-none",
+            className
+          )}
+          {...props}
+        >
+          {children}
+          <DialogPrimitive.Close
+            className="absolute right-4 top-4 rounded-full p-1.5 text-fg-2 hover:bg-white/10 hover:text-white cursor-pointer outline-none focus:outline-none"
+            aria-label="Close"
+          >
+            <X className="size-4" />
+          </DialogPrimitive.Close>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Overlay>
     </DialogPrimitive.Portal>
   );
 }
