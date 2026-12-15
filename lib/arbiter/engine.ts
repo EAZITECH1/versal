@@ -699,13 +699,14 @@ export function evaluateRules(input: EvaluateInput): {
       sources: sources.liquidityEvents || [],
     });
   } else {
+    const dexLabel = bestPool?.dex ? `DEX "${bestPool.dex}"` : "pool";
     rules.push({
       id: "R12",
       name: "Active LP Drain Guard",
       status: "skip",
-      observed: "Requires CoinGecko Pro",
+      observed: bestPool?.dex ? `Unsupported (${bestPool.dex})` : "No supported pool",
       threshold: "< 25% net LP drain (24h)",
-      detail: "Pool add/remove liquidity event monitoring activates when CoinGecko Pro returns pool flow.",
+      detail: `CoinGecko Pro tracks LP add/remove events for Solana PumpSwap & Meteora DAMM v2 pools (${dexLabel} not indexed for LP events).`,
       sources: [],
     });
   }
@@ -889,6 +890,11 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
   const memQuery = `${resolved.symbol} ${resolved.mint} ${intent.rationale || "risk rug outcome"}`;
   const memStart = Date.now();
 
+  const lpEventPool = resolution.pools.find((p) => {
+    const d = (p.dex || "").toLowerCase();
+    return d === "pumpswap" || d === "meteora-damm-v2";
+  });
+
   const [
     topHoldersRes,
     topTradersRes,
@@ -902,7 +908,7 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
   ] = await Promise.all([
     getTopHolders(resolved.mint, 15),
     getTopTraders(resolved.mint),
-    bestPool ? getPoolLiquidityEvents(bestPool.address) : Promise.resolve(null),
+    lpEventPool ? getPoolLiquidityEvents(lpEventPool.address) : Promise.resolve(null),
     getTokenHoldersChart(resolved.mint, "7"),
     // Call lightweight RPC mint check when CoinGecko didn't supply authorities or top_holders
     cgMode.tier !== "pro" || resolution.security?.freezeAuthority === null
