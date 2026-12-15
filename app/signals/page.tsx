@@ -2,12 +2,34 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Terminal, RefreshCw, CheckCircle2, XOctagon, Clock, Plus } from "lucide-react";
+import { Terminal, RefreshCw, CheckCircle2, XOctagon, Clock, Plus, Sparkles } from "lucide-react";
 import { CandlestickChart } from "@/components/cards/CandlestickChart";
 import { TokenSearchStrip } from "@/components/arbiter/TokenTradeBar";
-import { formatUsd, cn } from "@/lib/utils";
+import { formatUsd, formatPct, cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/time";
 import type { Agent, Signal } from "@/lib/arbiter/types";
+
+interface GeneratedSignalDraft {
+  token: string;
+  symbol: string;
+  mint: string;
+  priceUsd: number;
+  targetPct: number;
+  stopPct: number;
+  riskReward: number;
+  strategy: string;
+  thesis: string;
+  indicators: {
+    rsi14: number | null;
+    emaTrend: "BULLISH" | "BEARISH" | "NEUTRAL";
+    vwapDiffPct: number | null;
+    atr14Pct: number | null;
+    buyRatioPct: number | null;
+    holders7dChangePct: number | null;
+    smartMoneyStatus: string;
+    mem0WarningsCount: number;
+  };
+}
 
 export default function AgentCallsPage() {
   const [signals, setSignals] = React.useState<Signal[]>([]);
@@ -22,6 +44,8 @@ export default function AgentCallsPage() {
   const [stopPct, setStopPct] = React.useState("5");
   const [thesis, setThesis] = React.useState("");
   const [creating, setCreating] = React.useState(false);
+  const [generating, setGenerating] = React.useState(false);
+  const [aiDraft, setAiDraft] = React.useState<GeneratedSignalDraft | null>(null);
   const [formMsg, setFormMsg] = React.useState<{ ok: boolean; text: string } | null>(null);
 
   const loadSignals = React.useCallback(async () => {
@@ -83,10 +107,44 @@ export default function AgentCallsPage() {
           text: `Agent call ${data.signal.id} logged (Receipt ${data.receipt.id}, verdict ${data.receipt.verdict}).`,
         });
         setThesis("");
+        setAiDraft(null);
         await loadSignals();
       }
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleGenerateAiSignal = async () => {
+    if (!token.trim() || generating) return;
+    setGenerating(true);
+    setFormMsg(null);
+    try {
+      const res = await fetch("/api/v1/signals/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: token.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.signalDraft) {
+        setFormMsg({
+          ok: false,
+          text: data.error || "Could not synthesize AI signal from live pool data",
+        });
+      } else {
+        const draft = data.signalDraft as GeneratedSignalDraft;
+        setAiDraft(draft);
+        setTargetPct(String(draft.targetPct));
+        setStopPct(String(draft.stopPct));
+        setThesis(draft.thesis);
+      }
+    } catch (err) {
+      setFormMsg({
+        ok: false,
+        text: err instanceof Error ? err.message : "Network error generating signal",
+      });
+    } finally {
+      setGenerating(false);
     }
   };
 
@@ -123,11 +181,122 @@ export default function AgentCallsPage() {
 
       {/* Create Arbiter-Gated Agent Call */}
       <div className="terminal-panel overflow-visible p-4 sm:p-5 space-y-4">
-        <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
-          Log Arbiter-Gated 24h LONG Agent Call
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
+            Log Arbiter-Gated 24h LONG Agent Call
+          </div>
+          <button
+            type="button"
+            disabled={generating}
+            onClick={handleGenerateAiSignal}
+            className="glass-pill rounded-lg px-3 py-1.5 font-mono text-[11px] font-medium text-mint border-mint/30 hover:bg-mint/10 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <Sparkles className={cn("size-3.5", generating && "animate-spin")} />
+            <span>{generating ? "Analyzing 48h OHLCV..." : "Generate AI Signal"}</span>
+          </button>
         </div>
+
         <form onSubmit={handleCreate} className="space-y-4">
-          <TokenSearchStrip token={token} onTokenChange={setToken} />
+          <TokenSearchStrip
+            token={token}
+            onTokenChange={(next) => {
+              setToken(next);
+              setAiDraft(null);
+            }}
+          />
+
+          {aiDraft && (
+            <div className="rounded-xl border border-white/[0.08] bg-[#08090B] p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px]">
+                  <span className="rounded border border-mint/35 bg-mint/10 px-2 py-0.5 text-mint font-semibold uppercase">
+                    {aiDraft.strategy}
+                  </span>
+                  <span className="text-white font-semibold num">
+                    R:R {aiDraft.riskReward}x
+                  </span>
+                  <span className="text-fg-3">
+                    ({aiDraft.symbol} @ {formatUsd(aiDraft.priceUsd)})
+                  </span>
+                </div>
+                {aiDraft.indicators.mem0WarningsCount > 0 && (
+                  <span className="rounded border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+                    {aiDraft.indicators.mem0WarningsCount} Mem0 Risk Flag
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 pt-1 border-t border-white/[0.06] font-mono text-[11px]">
+                <div className="min-w-0">
+                  <div className="text-[9.5px] uppercase text-fg-3">RSI-14</div>
+                  <div className="text-white font-medium num">
+                    {aiDraft.indicators.rsi14 ?? "—"}
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[9.5px] uppercase text-fg-3">EMA 9/21</div>
+                  <div
+                    className={cn(
+                      "font-medium",
+                      aiDraft.indicators.emaTrend === "BULLISH"
+                        ? "text-emerald-300"
+                        : aiDraft.indicators.emaTrend === "BEARISH"
+                        ? "text-rose-300"
+                        : "text-fg-2"
+                    )}
+                  >
+                    {aiDraft.indicators.emaTrend}
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[9.5px] uppercase text-fg-3">vs 24h VWAP</div>
+                  <div
+                    className={cn(
+                      "font-medium num",
+                      aiDraft.indicators.vwapDiffPct === null
+                        ? "text-fg-2"
+                        : aiDraft.indicators.vwapDiffPct >= 0
+                        ? "text-emerald-300"
+                        : "text-rose-300"
+                    )}
+                  >
+                    {formatPct(aiDraft.indicators.vwapDiffPct)}
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[9.5px] uppercase text-fg-3">ATR-14 Vol</div>
+                  <div className="text-white font-medium num">
+                    {aiDraft.indicators.atr14Pct !== null
+                      ? `${aiDraft.indicators.atr14Pct}%`
+                      : "—"}
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[9.5px] uppercase text-fg-3">Buy Flow</div>
+                  <div className="text-white font-medium num">
+                    {aiDraft.indicators.buyRatioPct !== null
+                      ? `${aiDraft.indicators.buyRatioPct}%`
+                      : "—"}
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[9.5px] uppercase text-fg-3">7d Holders</div>
+                  <div
+                    className={cn(
+                      "font-medium num",
+                      aiDraft.indicators.holders7dChangePct === null
+                        ? "text-fg-2"
+                        : aiDraft.indicators.holders7dChangePct >= 0
+                        ? "text-emerald-300"
+                        : "text-rose-300"
+                    )}
+                  >
+                    {formatPct(aiDraft.indicators.holders7dChangePct)}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <div className="sm:col-span-3 space-y-1.5 min-w-0">

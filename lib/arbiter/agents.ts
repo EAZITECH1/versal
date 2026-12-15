@@ -12,7 +12,13 @@ function hashKey(raw: string): string {
   return crypto.createHash("sha256").update(raw).digest("hex");
 }
 
+function deterministicAgentId(ownerId: string, slug: "solana-momentum-agen" | "mcp-research-agent"): string {
+  const hash = crypto.createHash("sha256").update(`${ownerId}:${slug}`).digest("hex").slice(0, 6);
+  return `ag_${slug}_${hash}`;
+}
+
 export async function createAgent(input: {
+  idOverride?: string;
   ownerId: string;
   name: string;
   kind: Agent["kind"];
@@ -24,7 +30,7 @@ export async function createAgent(input: {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 20);
-  const id = `ag_${slug || "agent"}_${crypto.randomBytes(3).toString("hex")}`;
+  const id = input.idOverride || `ag_${slug || "agent"}_${crypto.randomBytes(3).toString("hex")}`;
 
   let apiKey: string | null = null;
   let apiKeyHash: string | null = null;
@@ -69,17 +75,42 @@ export async function listAgents(ownerId?: string | null): Promise<Agent[]> {
 }
 
 /**
- * Ensures a signed-in operator starts with two pre-configured AI agents.
+ * Ensures a signed-in operator starts with two pre-configured AI agents
+ * using deterministic IDs so cold serverless containers always resolve them.
  */
 export async function ensureDefaultAgents(ownerId: string): Promise<Agent[]> {
   const existing = await listAgents(ownerId);
   if (existing.length > 0) return existing;
 
-  const [autoRes, mcpRes] = await Promise.all([
-    createAgent({ ownerId, name: "Solana Momentum Agent", kind: "autonomous", withApiKey: true }),
-    createAgent({ ownerId, name: "MCP Research Agent", kind: "mcp", withApiKey: true }),
+  const autoId = deterministicAgentId(ownerId, "solana-momentum-agen");
+  const mcpId = deterministicAgentId(ownerId, "mcp-research-agent");
+
+  const [existingAuto, existingMcp] = await Promise.all([
+    getAgent(autoId),
+    getAgent(mcpId),
   ]);
-  return [autoRes.agent, mcpRes.agent];
+
+  const [autoAgent, mcpAgent] = await Promise.all([
+    existingAuto
+      ? Promise.resolve(existingAuto)
+      : createAgent({
+          idOverride: autoId,
+          ownerId,
+          name: "Solana Momentum Agent",
+          kind: "autonomous",
+          withApiKey: true,
+        }).then((r) => r.agent),
+    existingMcp
+      ? Promise.resolve(existingMcp)
+      : createAgent({
+          idOverride: mcpId,
+          ownerId,
+          name: "MCP Research Agent",
+          kind: "mcp",
+          withApiKey: true,
+        }).then((r) => r.agent),
+  ]);
+  return [autoAgent, mcpAgent];
 }
 
 export async function updateAgentMandate(
@@ -87,8 +118,27 @@ export async function updateAgentMandate(
   ownerId: string,
   patch: Partial<Mandate>
 ): Promise<Agent | null> {
-  const agent = await getAgent(agentId);
-  if (!agent) return null;
+  let agent = await getAgent(agentId);
+
+  if (!agent) {
+    await ensureDefaultAgents(ownerId);
+    agent = await getAgent(agentId);
+  }
+
+  // Safely recreate on cold serverless /tmp containers when client holds a previously issued ID
+  if (!agent) {
+    const isMcp = agentId.toLowerCase().includes("mcp");
+    const recreated = await createAgent({
+      idOverride: agentId,
+      ownerId,
+      name: isMcp ? "MCP Research Agent" : "Solana Momentum Agent",
+      kind: isMcp ? "mcp" : "autonomous",
+      mandate: patch,
+      withApiKey: true,
+    });
+    return recreated.agent;
+  }
+
   if (agent.ownerId !== ownerId) {
     throw new Error("Forbidden: not the owner of this agent");
   }
