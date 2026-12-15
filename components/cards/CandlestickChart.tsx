@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { RefreshCw } from "lucide-react";
+import { useTheme } from "@/components/providers/ThemeProvider";
 import { cn, formatUsd } from "@/lib/utils";
 import type { Candle } from "@/lib/types";
 
@@ -24,6 +25,7 @@ export function CandlestickChart({
   targetPrice,
   stopPrice,
 }: CandlestickChartProps) {
+  const { theme } = useTheme();
   const [timeframe, setTimeframe] = React.useState<Timeframe>("1H");
   const [loading, setLoading] = React.useState(true);
   const [noData, setNoData] = React.useState(false);
@@ -68,24 +70,25 @@ export function CandlestickChart({
     const precision = lastPrice < 0.0001 ? 8 : lastPrice < 0.01 ? 6 : lastPrice < 10 ? 4 : 2;
     const minMove = Math.pow(10, -precision);
 
+    const isLight = theme === "light";
     const chart = lc.createChart(containerRef.current, {
       width: containerRef.current.clientWidth || 600,
       height: 320,
       layout: {
         background: { type: lc.ColorType.Solid, color: "transparent" },
-        textColor: "rgba(244,245,247,0.48)",
+        textColor: isLight ? "rgba(15,23,42,0.68)" : "rgba(244,245,247,0.48)",
         fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: "rgba(255,255,255,0.04)" },
-        horzLines: { color: "rgba(255,255,255,0.04)" },
+        vertLines: { color: isLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.04)" },
+        horzLines: { color: isLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.04)" },
       },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, rightOffset: 6 },
       crosshair: {
-        vertLine: { color: "rgba(59,130,246,0.4)", width: 1, style: 2 },
-        horzLine: { color: "rgba(59,130,246,0.4)", width: 1, style: 2 },
+        vertLine: { color: "rgba(37,99,235,0.45)", width: 1, style: 2 },
+        horzLine: { color: "rgba(37,99,235,0.45)", width: 1, style: 2 },
       },
     });
 
@@ -144,7 +147,7 @@ export function CandlestickChart({
     observer.observe(containerRef.current);
 
     return () => observer.disconnect();
-  }, [token, pool, timeframe, entryPrice, targetPrice, stopPrice]);
+  }, [token, pool, timeframe, entryPrice, targetPrice, stopPrice, theme]);
 
   React.useEffect(() => {
     let cleanup: (() => void) | undefined;

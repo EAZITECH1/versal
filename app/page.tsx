@@ -16,6 +16,7 @@ import {
   Cpu,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { VerdictBadge } from "@/components/arbiter/VerdictBadge";
 import { formatUsd, formatPct, shortAddress, cn } from "@/lib/utils";
 import type { RadarPool, Receipt } from "@/lib/arbiter/types";
@@ -100,6 +101,7 @@ export default function LandingPage() {
           >
             MCP &amp; Agents
           </Link>
+          <ThemeToggle />
           <Link
             href={session ? "/dashboard" : "/auth/signin"}
             className="group btn-machined inline-flex items-center gap-2.5 rounded-full pl-4 pr-1.5 py-1.5 text-xs font-semibold"
@@ -488,7 +490,7 @@ export default function LandingPage() {
               </div>
 
               {/* Animated SVG Circuit Diagram */}
-              <div className="relative z-10 mt-6 rounded-xl border border-white/[0.08] bg-[#08090B]/90 p-4">
+              <div className="keep-dark relative z-10 mt-6 rounded-xl border border-white/[0.08] bg-[#08090B]/90 p-4">
                 <svg
                   viewBox="0 0 320 180"
                   className="w-full h-auto"

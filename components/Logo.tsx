@@ -23,8 +23,8 @@ export function LogoMark({ size = 26, className = "", id = "versalLogo" }: LogoM
     >
       <defs>
         <linearGradient id={vGradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#CBD5E1" />
+          <stop offset="0%" style={{ stopColor: "var(--logo-v-start, #FFFFFF)" }} />
+          <stop offset="100%" style={{ stopColor: "var(--logo-v-end, #CBD5E1)" }} />
         </linearGradient>
         <linearGradient id={dropGradId} x1="0.5" y1="0" x2="0.5" y2="1">
           <stop offset="0%" stopColor="#34D399" />

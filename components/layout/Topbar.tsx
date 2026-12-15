@@ -16,6 +16,7 @@ import {
   FileCheck2,
 } from "lucide-react";
 import { GuidedTourModal } from "@/components/layout/GuidedTourModal";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -107,6 +108,8 @@ export function Topbar({
           <HelpCircle className="size-3.5 text-mint" strokeWidth={1.75} />
           <span className="hidden sm:inline">Guide</span>
         </button>
+
+        <ThemeToggle />
 
         <button
           type="button"

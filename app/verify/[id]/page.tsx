@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CheckCircle2, XOctagon, ShieldAlert, ArrowLeft, Database } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { ReceiptView } from "@/components/arbiter/ReceiptView";
 import { verifyReceiptInBrowser } from "@/lib/arbiter/verify-client";
 import { cn } from "@/lib/utils";
@@ -65,13 +66,16 @@ export default function PublicVerifyPage() {
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
           <Logo markSize={28} />
-          <Link
-            href="/dashboard"
-            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 font-mono text-xs text-white hover:bg-white/[0.06]"
-          >
-            <ArrowLeft className="size-3.5" />
-            <span>Arbiter Console</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link
+              href="/dashboard"
+              className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 font-mono text-xs text-white hover:bg-white/[0.06]"
+            >
+              <ArrowLeft className="size-3.5" />
+              <span>Arbiter Console</span>
+            </Link>
+          </div>
         </div>
 
         {loading ? (
