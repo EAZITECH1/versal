@@ -5,11 +5,13 @@ import Link from "next/link";
 import { FileCheck2, ExternalLink, RefreshCw, CheckCircle2, AlertTriangle, XOctagon } from "lucide-react";
 import { VerdictBadge } from "@/components/arbiter/VerdictBadge";
 import { ReceiptView } from "@/components/arbiter/ReceiptView";
+import { SearchContext } from "@/components/layout/AppShell";
 import { formatUsd, cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/time";
 import type { DisputeReplayResult, Receipt } from "@/lib/arbiter/types";
 
 export default function ReceiptsPage() {
+  const { query } = React.useContext(SearchContext);
   const [receipts, setReceipts] = React.useState<Receipt[]>([]);
   const [selected, setSelected] = React.useState<Receipt | null>(null);
   const [replay, setReplay] = React.useState<DisputeReplayResult | null>(null);
@@ -74,6 +76,15 @@ export default function ReceiptsPage() {
     }
   };
 
+  const filteredReceipts = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return receipts;
+    return receipts.filter((r) => {
+      const hay = `${r.id} ${r.seq} ${r.verdict} ${r.intent.token} ${r.token?.symbol || ""} ${r.token?.name || ""} ${r.token?.mint || ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [receipts, query]);
+
   return (
     <div className="space-y-5 max-w-[1200px]">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -115,51 +126,57 @@ export default function ReceiptsPage() {
       ) : (
         <div className="grid lg:grid-cols-12 gap-4">
           {/* Left Ledger */}
-          <div className="lg:col-span-4 terminal-panel overflow-hidden self-start">
+          <div className="lg:col-span-4 min-w-0 terminal-panel overflow-hidden self-start">
             <div className="px-4 py-3 border-b border-white/[0.08] font-mono text-[10.5px] uppercase tracking-wider text-fg-3 bg-white/[0.015]">
-              Receipt Ledger ({receipts.length})
+              Receipt Ledger ({filteredReceipts.length})
             </div>
             <div className="divide-y divide-white/[0.06] max-h-[640px] overflow-y-auto scroll-panel">
-              {receipts.map((r) => {
-                const isSelected = selected?.id === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setSelected(r)}
-                    className={cn(
-                      "w-full text-left p-3.5 transition-colors space-y-1.5 cursor-pointer",
-                      isSelected
-                        ? "bg-white/[0.06] border-l-2 border-l-white"
-                        : "hover:bg-white/[0.025]"
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-white">
-                        #{r.seq} · {r.token?.symbol || r.intent.token}
-                      </span>
-                      <VerdictBadge verdict={r.verdict} />
-                    </div>
-                    <div className="flex items-center justify-between font-mono text-[11px] text-fg-2">
-                      <span>
-                        {r.intent.side.toUpperCase()} {formatUsd(r.intent.sizeUsd)}
-                      </span>
-                      <span>{timeAgo(r.createdAt)}</span>
-                    </div>
-                    <div className="font-mono text-[10px] text-fg-3 truncate">{r.id}</div>
-                  </button>
-                );
-              })}
+              {filteredReceipts.length === 0 ? (
+                <div className="p-6 text-center font-mono text-xs text-fg-3">
+                  No receipts match &ldquo;{query.trim()}&rdquo;.
+                </div>
+              ) : (
+                filteredReceipts.map((r) => {
+                  const isSelected = selected?.id === r.id;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setSelected(r)}
+                      className={cn(
+                        "w-full text-left p-3.5 transition-colors space-y-1.5 cursor-pointer",
+                        isSelected
+                          ? "bg-white/[0.06] border-l-2 border-l-white"
+                          : "hover:bg-white/[0.025]"
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <span className="font-mono text-xs font-semibold text-white truncate">
+                          #{r.seq} · {r.token?.symbol || r.intent.token}
+                        </span>
+                        <VerdictBadge verdict={r.verdict} />
+                      </div>
+                      <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-fg-2">
+                        <span className="num">
+                          {r.intent.side.toUpperCase()} {formatUsd(r.intent.sizeUsd)}
+                        </span>
+                        <span className="shrink-0">{timeAgo(r.createdAt)}</span>
+                      </div>
+                      <div className="font-mono text-[10px] text-fg-3 truncate">{r.id}</div>
+                    </button>
+                  );
+                })
+              )}
             </div>
           </div>
 
           {/* Right Replay + Details */}
-          <div className="lg:col-span-8 space-y-4">
+          <div className="lg:col-span-8 min-w-0 space-y-4">
             {selected && (
               <>
                 <div className="terminal-panel overflow-hidden">
                   <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white/[0.015]">
-                    <div>
+                    <div className="min-w-0">
                       <h2 className="font-mono text-xs uppercase tracking-wider font-semibold text-white">
                         Dispute Replay &amp; Audit
                       </h2>
@@ -195,7 +212,7 @@ export default function ReceiptsPage() {
 
                   <div className="p-4 sm:p-5 space-y-3">
                     {reportNotice && (
-                      <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 font-mono text-xs text-amber-200">
+                      <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 font-mono text-xs text-amber-200 break-words [overflow-wrap:anywhere]">
                         {reportNotice}
                       </div>
                     )}
@@ -208,18 +225,20 @@ export default function ReceiptsPage() {
                     ) : (
                       replay && (
                         <div className="space-y-3">
-                          <div className="rounded-xl border border-white/[0.08] bg-[#08090B] p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div className="space-y-0.5">
-                              <div className="font-mono font-semibold text-white">
+                          <div className="rounded-xl border border-white/[0.08] bg-[#08090B] p-3.5 flex flex-col gap-2.5 text-xs min-w-0">
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="font-mono font-semibold text-white break-words [overflow-wrap:anywhere]">
                                 CLASSIFICATION:{" "}
                                 <span className="text-mint">{replay.classification}</span>
                               </div>
-                              <div className="text-fg-2">{replay.summary}</div>
+                              <div className="text-fg-2 break-words [overflow-wrap:anywhere]">
+                                {replay.summary}
+                              </div>
                             </div>
                             <div className="flex items-center gap-1.5 flex-wrap font-mono">
                               <span
                                 className={cn(
-                                  "rounded px-2 py-0.5 text-[9.5px] font-semibold border",
+                                  "rounded px-2 py-0.5 text-[9.5px] font-semibold border max-w-full",
                                   replay.hashValid
                                     ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
                                     : "border-rose-400/35 bg-rose-500/10 text-rose-300"
@@ -229,7 +248,7 @@ export default function ReceiptsPage() {
                               </span>
                               <span
                                 className={cn(
-                                  "rounded px-2 py-0.5 text-[9.5px] font-semibold border",
+                                  "rounded px-2 py-0.5 text-[9.5px] font-semibold border max-w-full",
                                   replay.chainValid
                                     ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
                                     : "border-amber-400/35 bg-amber-500/10 text-amber-300"
@@ -240,7 +259,7 @@ export default function ReceiptsPage() {
                               {replay.mem0Verification && (
                                 <span
                                   className={cn(
-                                    "rounded px-2 py-0.5 text-[9.5px] font-semibold border",
+                                    "rounded px-2 py-0.5 text-[9.5px] font-semibold border max-w-full break-words",
                                     replay.mem0Verification.matched
                                       ? "border-sky-400/35 bg-sky-500/10 text-sky-300"
                                       : "border-amber-400/35 bg-amber-500/10 text-amber-300"
@@ -254,7 +273,7 @@ export default function ReceiptsPage() {
                               {replay.onChainAudit?.checked && (
                                 <span
                                   className={cn(
-                                    "rounded px-2 py-0.5 text-[9.5px] font-semibold border",
+                                    "rounded px-2 py-0.5 text-[9.5px] font-semibold border max-w-full",
                                     replay.onChainAudit.breachDetectedOnChain
                                       ? "border-rose-400/40 bg-rose-500/12 text-rose-300"
                                       : "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
@@ -272,7 +291,7 @@ export default function ReceiptsPage() {
                             {replay.timeline.map((step) => (
                               <div
                                 key={step.step}
-                                className="flex items-start gap-2.5 text-xs p-3"
+                                className="flex items-start gap-2.5 text-xs p-3 min-w-0"
                               >
                                 {step.status === "ok" ? (
                                   <CheckCircle2 className="size-4 text-emerald-300 shrink-0 mt-0.5" />
@@ -281,9 +300,13 @@ export default function ReceiptsPage() {
                                 ) : (
                                   <XOctagon className="size-4 text-rose-300 shrink-0 mt-0.5" />
                                 )}
-                                <div>
-                                  <div className="font-medium text-white">{step.step}</div>
-                                  <div className="text-fg-2 text-[11px]">{step.detail}</div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="font-medium text-white break-words">
+                                    {step.step}
+                                  </div>
+                                  <div className="text-fg-2 text-[11px] break-words [overflow-wrap:anywhere]">
+                                    {step.detail}
+                                  </div>
                                 </div>
                               </div>
                             ))}

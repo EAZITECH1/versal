@@ -22,6 +22,11 @@ export const metadata: Metadata = {
   title: "Versal — Verifiable Pre-Trade Arbiter for Solana AI Agents",
   description:
     "Pre-trade policy arbiter, tamper-evident SHA-256 receipt chain, and Mem0 risk memory built for autonomous Solana AI trading agents. Data by Coingecko API.",
+  icons: {
+    icon: "/icon.svg",
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
 };
 
 export default function RootLayout({

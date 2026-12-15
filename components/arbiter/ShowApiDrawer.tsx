@@ -23,16 +23,16 @@ export function ShowApiDrawer({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
+        className="w-full flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-white/[0.03] transition-colors cursor-pointer"
       >
-        <div className="flex items-center gap-2.5 text-xs font-medium text-white">
-          <Code2 className="size-3.5 text-electric-hi" strokeWidth={1.75} />
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-white min-w-0">
+          <Code2 className="size-3.5 text-electric-hi shrink-0" strokeWidth={1.75} />
           <span className="font-mono uppercase tracking-wider text-[11px]">{title}</span>
           <span className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-fg-2 num">
             {traces.length} call{traces.length === 1 ? "" : "s"}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-fg-3 font-mono">
+        <div className="flex items-center gap-2 text-[11px] text-fg-3 font-mono shrink-0">
           <span>Data by Coingecko API</span>
           {open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
         </div>

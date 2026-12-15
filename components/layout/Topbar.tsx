@@ -70,15 +70,15 @@ export function Topbar({
   return (
     <header className="flex items-center justify-between gap-3 px-3.5 sm:px-6 h-14 border-b border-white/[0.07] bg-[#08090B] shrink-0 min-w-0">
       {/* Left AXON Breadcrumb */}
-      <div className="flex items-center gap-1.5 text-xs min-w-0 shrink-0">
+      <div className="flex items-center gap-1.5 text-xs min-w-0 flex-1 sm:flex-initial">
         <span className="hidden sm:inline font-mono text-fg-3">Versal</span>
-        <ChevronRight className="hidden sm:inline size-3.5 text-fg-3" strokeWidth={1.75} />
+        <ChevronRight className="hidden sm:inline size-3.5 text-fg-3 shrink-0" strokeWidth={1.75} />
         <span className="font-medium text-white truncate">{pageTitle}</span>
       </div>
 
       {/* Right Search + Controls */}
-      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-        <div className="relative w-36 sm:w-60 md:w-72 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
+        <div className="relative hidden sm:block sm:w-52 md:w-64 min-w-0">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" strokeWidth={1.75} />
           <input
             type="search"
@@ -86,11 +86,8 @@ export function Topbar({
             onChange={(e) => onSearchChange?.(e.target.value)}
             placeholder="Filter tokens, receipts..."
             aria-label="Filter tokens, receipts, or memories"
-            className="h-9 w-full rounded-lg border border-white/[0.08] bg-[#111318] pl-8 pr-11 text-xs text-white placeholder:text-fg-3 outline-none transition-colors focus:border-electric-hi"
+            className="h-9 w-full rounded-lg border border-white/[0.08] bg-[#111318] pl-8 pr-3 text-xs text-white placeholder:text-fg-3 outline-none transition-colors focus:border-electric-hi"
           />
-          <kbd className="pointer-events-none hidden sm:inline-flex items-center rounded border border-white/10 bg-[#08090B] px-1.5 py-0.5 font-mono text-[9.5px] text-fg-3 absolute right-2 top-1/2 -translate-y-1/2">
-            ⌘K
-          </kbd>
         </div>
 
         <span className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#111318] px-2.5 h-9 font-mono text-[10.5px] text-fg-2 shrink-0">

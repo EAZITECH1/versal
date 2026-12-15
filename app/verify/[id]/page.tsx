@@ -129,13 +129,13 @@ export default function PublicVerifyPage() {
                 {/* Mem0 Cross-Check Banner */}
                 <div
                   className={cn(
-                    "rounded-xl border p-3 flex flex-wrap items-center justify-between gap-2 text-xs",
+                    "rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs min-w-0",
                     mem0MatchesLive
                       ? "border-sky-400/35 bg-sky-500/10 text-sky-100"
                       : "border-rose-400/40 bg-rose-500/10 text-rose-300"
                   )}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                     <Database className="size-4 shrink-0 text-sky-300" />
                     <span className="font-mono font-semibold">
                       {tampered
@@ -144,14 +144,14 @@ export default function PublicVerifyPage() {
                         ? `Mem0 Record Verified (${mem0Verification.backend})`
                         : "Mem0 Record Unverified"}
                     </span>
-                    <span className="text-[11px] opacity-85 truncate">
+                    <span className="text-[11px] opacity-85 break-words [overflow-wrap:anywhere]">
                       {tampered
                         ? "Computed hash no longer matches the receipt_hash stored in Mem0."
                         : mem0Verification?.detail}
                     </span>
                   </div>
                   {mem0Verification?.memoryId && (
-                    <code className="font-mono text-[10px] rounded bg-black/40 border border-white/10 px-2 py-0.5 text-white/90">
+                    <code className="self-start sm:self-center shrink-0 font-mono text-[10px] rounded bg-black/40 border border-white/10 px-2 py-0.5 text-white/90 max-w-full break-all">
                       {mem0Verification.memoryId}
                     </code>
                   )}

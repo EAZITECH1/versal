@@ -13,7 +13,7 @@ import {
   Check,
 } from "lucide-react";
 import { ReceiptView } from "@/components/arbiter/ReceiptView";
-import { TokenTradeBar } from "@/components/arbiter/TokenTradeBar";
+import { TokenSearchStrip, TradeAmountCard } from "@/components/arbiter/TokenTradeBar";
 import { VerdictBadge } from "@/components/arbiter/VerdictBadge";
 import {
   DEFAULT_MANDATE,
@@ -314,7 +314,7 @@ function ArbiterConsoleInner() {
         {/* Left 8 Cols: Taoscan Execution Ticket */}
         <form
           onSubmit={runCheck}
-          className="lg:col-span-8 terminal-panel overflow-visible flex flex-col justify-between"
+          className="lg:col-span-8 min-w-0 terminal-panel overflow-visible flex flex-col justify-between"
         >
           {/* Ticket Top Bar */}
           <div className="rounded-t-2xl px-4 sm:px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-white/[0.015]">
@@ -325,41 +325,30 @@ function ArbiterConsoleInner() {
               </span>
             </div>
 
-            {/* Segmented BUY / SELL Tabs */}
-            <div className="inline-flex items-center rounded-lg border border-white/[0.08] bg-[#08090B] p-0.5">
-              {(["buy", "sell"] as const).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setSide(s)}
-                  className={cn(
-                    "rounded-md px-3.5 py-1 font-mono text-[11px] font-semibold uppercase transition-colors cursor-pointer",
-                    side === s
-                      ? s === "buy"
-                        ? "bg-emerald-400 text-[#090A0D]"
-                        : "bg-rose-400 text-[#090A0D]"
-                      : "text-fg-2 hover:text-white"
-                  )}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
+            <span className="rounded-md border border-white/[0.08] bg-[#08090B] px-2.5 py-1 font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+              13 Rules · Live CoinGecko Pro
+            </span>
           </div>
 
           <div className="p-4 sm:p-5 space-y-4">
-            {/* Search Command + Unified Token / Size / Live Telemetry Strip */}
-            <TokenTradeBar
+            {/* Search Command + Live Token Telemetry Strip */}
+            <TokenSearchStrip
               token={token}
               onTokenChange={setToken}
+              hydratedPreview={hydratedPreview}
+            />
+
+            {/* Buy / Sell & Amount Selector */}
+            <TradeAmountCard
+              side={side}
+              onSideChange={setSide}
               sizeUsd={sizeUsd}
               onSizeUsdChange={setSizeUsd}
-              hydratedPreview={hydratedPreview}
             />
 
             {/* Agent Identity, Vault & Rationale */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-              <div className="sm:col-span-4 space-y-1.5">
+              <div className="sm:col-span-4 space-y-1.5 min-w-0">
                 <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3 whitespace-nowrap truncate">
                   Agent Identity
                 </label>
@@ -371,7 +360,7 @@ function ArbiterConsoleInner() {
                     const found = agents.find((a) => a.id === id);
                     if (found) setMandate(found.mandate);
                   }}
-                  className="terminal-input w-full h-10 rounded-lg px-3 text-xs font-mono outline-none"
+                  className="terminal-input w-full h-10 rounded-lg px-3 pr-7 text-xs font-mono outline-none truncate"
                 >
                   {agents.length === 0 ? (
                     <option value="">Default Agent</option>
@@ -566,7 +555,7 @@ function ArbiterConsoleInner() {
         </form>
 
         {/* Right 4 Cols: Signature AXON Pure-White Policy Regime Anchor Card */}
-        <div className="lg:col-span-4 axon-white-card p-5 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-4 min-w-0 axon-white-card p-5 flex flex-col justify-between gap-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold tracking-tight text-[#090A0D]">

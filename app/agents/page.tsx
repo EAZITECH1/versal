@@ -191,7 +191,7 @@ if (receipt.verdict === "VETO") throw new Error(receipt.reasons.join("; "));`;
               className="terminal-input w-full h-9 rounded-lg px-3 text-xs outline-none"
             />
           </div>
-          <div className="w-56 space-y-1.5">
+          <div className="w-full sm:w-56 space-y-1.5">
             <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
               Agent Archetype
             </label>
@@ -216,10 +216,10 @@ if (receipt.verdict === "VETO") throw new Error(receipt.reasons.join("; "));`;
         </form>
 
         {newKey && (
-          <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="space-y-0.5">
+          <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs min-w-0">
+            <div className="space-y-0.5 min-w-0 flex-1">
               <div className="font-semibold text-emerald-300 flex items-center gap-1.5 font-mono text-[11px]">
-                <KeyRound className="size-3.5" />
+                <KeyRound className="size-3.5 shrink-0" />
                 <span>AGENT API KEY CREATED (COPY NOW — SHOWN ONCE):</span>
               </div>
               <code className="font-mono text-[11px] text-white break-all">{newKey}</code>
@@ -246,7 +246,7 @@ if (receipt.verdict === "VETO") throw new Error(receipt.reasons.join("; "));`;
           const rep = a.reputation;
           const pct = Math.max(0, Math.min(100, rep.score));
           return (
-            <div key={a.id} className="axon-card p-5 space-y-4">
+            <div key={a.id} className="axon-card p-5 space-y-4 min-w-0 overflow-hidden">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -376,11 +376,11 @@ if (receipt.verdict === "VETO") throw new Error(receipt.reasons.join("; "));`;
         {(mcpError || mcpOutput) && (
           <div className="p-4 sm:p-5">
             {mcpError ? (
-              <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 p-3 font-mono text-xs text-rose-300">
+              <div className="rounded-xl border border-rose-400/35 bg-rose-500/10 p-3 font-mono text-xs text-rose-300 break-words [overflow-wrap:anywhere]">
                 {mcpError}
               </div>
             ) : (
-              <pre className="rounded-xl border border-white/[0.08] bg-[#08090B] p-4 text-[11px] text-emerald-200/95 overflow-x-auto max-h-80 scroll-panel font-mono">
+              <pre className="rounded-xl border border-white/[0.08] bg-[#08090B] p-4 text-[11px] text-emerald-200/95 overflow-x-auto max-w-full max-h-80 scroll-panel font-mono">
                 {mcpOutput}
               </pre>
             )}
@@ -446,11 +446,11 @@ if (receipt.verdict === "VETO") throw new Error(receipt.reasons.join("; "));`;
           </div>
         </div>
 
-        <pre className="rounded-xl border border-white/[0.08] bg-[#08090B] p-3.5 text-[11px] text-white/90 overflow-x-auto font-mono">
+        <pre className="rounded-xl border border-white/[0.08] bg-[#08090B] p-3.5 text-[11px] text-white/90 overflow-x-auto max-w-full font-mono">
           {activeSnippet}
         </pre>
 
-        <div className="font-mono text-[11px] text-fg-3">
+        <div className="font-mono text-[11px] text-fg-3 break-all">
           REST Endpoint: <code className="text-white/85">POST {origin}/api/v1/arbiter/check</code>{" "}
           with header <code className="text-white/85">x-api-key: vsl_live_...</code>
         </div>

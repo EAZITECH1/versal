@@ -204,7 +204,7 @@ export function CandlestickChart({
         </div>
       </div>
 
-      <div className="relative min-h-[320px] w-full p-2">
+      <div className="relative min-h-[320px] w-full p-2 overflow-hidden">
         {loading && (
           <div className="absolute inset-0 p-4 flex flex-col justify-between">
             <div className="skeleton h-4 w-36 rounded" />
@@ -213,11 +213,11 @@ export function CandlestickChart({
           </div>
         )}
         {!loading && noData && (
-          <div className="absolute inset-0 flex items-center justify-center font-mono text-xs text-fg-3">
+          <div className="absolute inset-0 flex items-center justify-center font-mono text-xs text-fg-3 px-4 text-center">
             OHLCV candles unavailable for this pool right now.
           </div>
         )}
-        <div ref={containerRef} className="w-full" />
+        <div ref={containerRef} className="w-full overflow-hidden" />
       </div>
     </div>
   );

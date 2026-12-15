@@ -5,10 +5,12 @@ import Link from "next/link";
 import { Radar, RefreshCw, ArrowRight } from "lucide-react";
 import { VerdictBadge } from "@/components/arbiter/VerdictBadge";
 import { ShowApiDrawer } from "@/components/arbiter/ShowApiDrawer";
+import { TokenSearchStrip } from "@/components/arbiter/TokenTradeBar";
 import { formatUsd, formatPct, shortAddress, cn } from "@/lib/utils";
 import type { ApiTrace, RadarPool } from "@/lib/arbiter/types";
 
 export default function RadarPage() {
+  const [previewToken, setPreviewToken] = React.useState("JUP");
   const [tab, setTab] = React.useState<"trending" | "new" | "rwas">("trending");
   const [pools, setPools] = React.useState<RadarPool[]>([]);
   const [traces, setTraces] = React.useState<ApiTrace[]>([]);
@@ -65,6 +67,23 @@ export default function RadarPage() {
         </button>
       </div>
 
+      {/* Live Solana Token Search & Telemetry Preview (Matches Dashboard Strip) */}
+      <div className="terminal-panel overflow-visible p-4 sm:p-5">
+        <TokenSearchStrip
+          token={previewToken}
+          onTokenChange={setPreviewToken}
+          action={
+            <Link
+              href={`/dashboard?token=${encodeURIComponent(previewToken)}`}
+              className="btn-machined inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold"
+            >
+              <span>Check in Arbiter</span>
+              <ArrowRight className="size-3" />
+            </Link>
+          }
+        />
+      </div>
+
       {/* AXON Segmented Pill Switcher */}
       <div className="inline-flex items-center rounded-xl border border-white/[0.08] bg-[#0D0F13] p-1 flex-wrap gap-1">
         {(
@@ -112,10 +131,10 @@ export default function RadarPage() {
                 key={`${p.address}-${p.baseMint}`}
                 className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors"
               >
-                <div className="space-y-1 min-w-0">
+                <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-semibold text-white">{p.baseSymbol}</span>
-                    <span className="text-xs text-fg-2 truncate">{p.baseName}</span>
+                    <span className="text-xs text-fg-2 truncate max-w-[180px]">{p.baseName}</span>
                     <VerdictBadge verdict={p.quickVerdict} />
                     {p.dex && (
                       <span className="rounded border border-white/10 bg-[#08090B] px-1.5 py-0.5 font-mono text-[10px] text-fg-2">
@@ -123,15 +142,15 @@ export default function RadarPage() {
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px] text-fg-3">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-fg-3 break-words">
                     <code>{shortAddress(p.baseMint, 6, 6)}</code>
                     {p.ageHours !== null && <span>· Age: {p.ageHours}h</span>}
-                    <span>· {p.quickFlags.join(" · ")}</span>
+                    <span className="break-words">· {p.quickFlags.join(" · ")}</span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 shrink-0">
-                  <div className="text-right font-mono">
+                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 sm:gap-4 shrink-0">
+                  <div className="text-left sm:text-right font-mono">
                     <div className="text-sm font-semibold text-white num">
                       {formatUsd(p.priceUsd)}
                     </div>
@@ -145,7 +164,7 @@ export default function RadarPage() {
                     </div>
                   </div>
 
-                  <div className="text-right hidden md:block font-mono">
+                  <div className="text-right font-mono">
                     <div className="text-xs text-white num">
                       {formatUsd(p.reserveUsd, { compact: true })}
                     </div>
@@ -154,7 +173,7 @@ export default function RadarPage() {
 
                   <Link
                     href={`/dashboard?token=${encodeURIComponent(p.baseMint)}`}
-                    className="btn-machined inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold"
+                    className="btn-machined inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold shrink-0"
                   >
                     <span>Check</span>
                     <ArrowRight className="size-3" />

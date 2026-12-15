@@ -20,7 +20,7 @@ const SUGGESTIONS = [
 
 function parseInlineFormatting(str: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
-  const regex = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
+  const regex = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g;
   let lastIdx = 0;
   let match: RegExpExecArray | null;
 
@@ -29,7 +29,16 @@ function parseInlineFormatting(str: string): React.ReactNode[] {
       parts.push(str.substring(lastIdx, match.index));
     }
     const token = match[0];
-    if (token.startsWith("**") && token.endsWith("**")) {
+    if (token.startsWith("`") && token.endsWith("`")) {
+      parts.push(
+        <code
+          key={`c-${match.index}`}
+          className="rounded bg-white/[0.08] px-1 py-0.5 font-mono text-[11px] text-mint break-all"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    } else if (token.startsWith("**") && token.endsWith("**")) {
       parts.push(
         <strong key={`b-${match.index}`} className="font-semibold text-white">
           {token.slice(2, -2)}
@@ -58,11 +67,13 @@ function FormattedMessage({ content }: { content: string }) {
   const lines = content.split("\n");
   const nodes: React.ReactNode[] = [];
   let currentList: React.ReactNode[] = [];
+  let inCodeBlock = false;
+  let codeLines: string[] = [];
 
   const flushList = () => {
     if (currentList.length > 0) {
       nodes.push(
-        <ul key={`ul-${nodes.length}`} className="my-2 space-y-1.5 pl-0.5">
+        <ul key={`ul-${nodes.length}`} className="my-2 space-y-1.5 pl-0.5 min-w-0 max-w-full">
           {currentList}
         </ul>
       );
@@ -70,8 +81,39 @@ function FormattedMessage({ content }: { content: string }) {
     }
   };
 
+  const flushCode = () => {
+    if (codeLines.length > 0) {
+      nodes.push(
+        <pre
+          key={`pre-${nodes.length}`}
+          className="my-2 rounded-lg bg-[#08090B] border border-white/[0.08] p-2.5 text-[10.5px] font-mono text-white/90 overflow-x-auto max-w-full whitespace-pre-wrap break-all"
+        >
+          {codeLines.join("\n")}
+        </pre>
+      );
+      codeLines = [];
+    }
+  };
+
   lines.forEach((line, lineIdx) => {
     const trimmed = line.trim();
+
+    if (trimmed.startsWith("```")) {
+      flushList();
+      if (inCodeBlock) {
+        flushCode();
+        inCodeBlock = false;
+      } else {
+        inCodeBlock = true;
+      }
+      return;
+    }
+
+    if (inCodeBlock) {
+      codeLines.push(line);
+      return;
+    }
+
     if (!trimmed) {
       flushList();
       return;
@@ -81,7 +123,10 @@ function FormattedMessage({ content }: { content: string }) {
     if (headerMatch) {
       flushList();
       nodes.push(
-        <div key={`h-${lineIdx}`} className="mt-2.5 mb-1 text-[12.5px] font-semibold text-white tracking-wide">
+        <div
+          key={`h-${lineIdx}`}
+          className="mt-2.5 mb-1 text-[12.5px] font-semibold text-white tracking-wide break-words [overflow-wrap:anywhere]"
+        >
           {parseInlineFormatting(headerMatch[2])}
         </div>
       );
@@ -91,9 +136,32 @@ function FormattedMessage({ content }: { content: string }) {
     const bulletMatch = trimmed.match(/^[-*•]\s+(.*)$/);
     if (bulletMatch) {
       currentList.push(
-        <li key={`li-${lineIdx}`} className="flex items-start gap-2 text-white/90">
+        <li
+          key={`li-${lineIdx}`}
+          className="flex items-start gap-2 text-white/90 min-w-0 max-w-full"
+        >
           <span className="text-mint shrink-0 leading-[18px] font-mono text-[10px] select-none">—</span>
-          <span className="flex-1 leading-relaxed">{parseInlineFormatting(bulletMatch[1])}</span>
+          <span className="flex-1 min-w-0 leading-relaxed break-words [overflow-wrap:anywhere]">
+            {parseInlineFormatting(bulletMatch[1])}
+          </span>
+        </li>
+      );
+      return;
+    }
+
+    const numMatch = trimmed.match(/^(\d+\.)\s+(.*)$/);
+    if (numMatch) {
+      currentList.push(
+        <li
+          key={`oli-${lineIdx}`}
+          className="flex items-start gap-2 text-white/90 min-w-0 max-w-full"
+        >
+          <span className="text-mint shrink-0 leading-[18px] font-mono text-[10px] select-none num">
+            {numMatch[1]}
+          </span>
+          <span className="flex-1 min-w-0 leading-relaxed break-words [overflow-wrap:anywhere]">
+            {parseInlineFormatting(numMatch[2])}
+          </span>
         </li>
       );
       return;
@@ -101,14 +169,15 @@ function FormattedMessage({ content }: { content: string }) {
 
     flushList();
     nodes.push(
-      <p key={`p-${lineIdx}`} className="leading-relaxed">
+      <p key={`p-${lineIdx}`} className="leading-relaxed break-words [overflow-wrap:anywhere]">
         {parseInlineFormatting(trimmed)}
       </p>
     );
   });
 
+  flushCode();
   flushList();
-  return <div className="space-y-2">{nodes}</div>;
+  return <div className="space-y-2 min-w-0 max-w-full break-words [overflow-wrap:anywhere]">{nodes}</div>;
 }
 
 export function AIPanel({ onClose, className }: AIPanelProps) {
@@ -197,7 +266,7 @@ export function AIPanel({ onClose, className }: AIPanelProps) {
       {/* Feed */}
       <div
         ref={scrollRef}
-        className="scroll-panel my-4 flex-1 overflow-y-auto pr-1 space-y-4"
+        className="scroll-panel my-4 flex-1 overflow-y-auto overflow-x-hidden min-w-0 pr-1 space-y-4"
       >
         <div className="space-y-1">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-fg-3">
@@ -210,33 +279,33 @@ export function AIPanel({ onClose, className }: AIPanelProps) {
         </div>
 
         {messages.length === 0 ? (
-          <div className="rounded-xl border border-white/[0.07] bg-[#111318] p-3.5 text-xs leading-relaxed text-fg-2">
+          <div className="rounded-xl border border-white/[0.07] bg-[#111318] p-3.5 text-xs leading-relaxed text-fg-2 break-words">
             Ask about any Solana token, recent policy VETO, or Mem0 risk lesson. Every response cites live CoinGecko snapshots and signed arbiter receipts—never overrides policy.
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3 min-w-0 max-w-full">
             {messages.map((m) => (
               <div
                 key={m.id}
                 className={cn(
-                  "rounded-xl p-3 text-xs leading-relaxed",
+                  "rounded-xl p-3 text-xs leading-relaxed min-w-0 max-w-full overflow-hidden break-words [overflow-wrap:anywhere]",
                   m.role === "user"
                     ? "ml-6 bg-[#181B22] text-white border border-white/10"
                     : "mr-1 bg-[#111318] text-white/90 border border-white/[0.07]"
                 )}
               >
                 {m.role === "user" ? (
-                  <div className="whitespace-pre-line">{m.content}</div>
+                  <div className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.content}</div>
                 ) : (
                   <FormattedMessage content={m.content} />
                 )}
 
                 {m.citations && m.citations.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/[0.07] pt-2">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-white/[0.07] pt-2 min-w-0">
                     {m.citations.map((c) => (
                       <span
                         key={c}
-                        className="inline-flex items-center rounded border border-sky-400/30 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[9.5px] text-sky-300 num"
+                        className="inline-flex items-center rounded border border-sky-400/30 bg-sky-500/10 px-1.5 py-0.5 font-mono text-[9.5px] text-sky-300 num max-w-full break-all"
                       >
                         {c}
                       </span>

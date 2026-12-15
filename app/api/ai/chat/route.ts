@@ -24,8 +24,9 @@ export async function POST(req: Request) {
     ]);
 
     const mintMatch = prompt.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/);
+    const dollarMatch = prompt.match(/\$([A-Za-z][A-Za-z0-9]{1,10})\b/);
     const tickerMatch = prompt.match(/\b(SOL|JUP|BONK|WIF|RAY|PYTH|TSLAX|NVDAX|USDY)\b/i);
-    const tokenQuery = mintMatch?.[0] || tickerMatch?.[1] || null;
+    const tokenQuery = mintMatch?.[0] || dollarMatch?.[1] || tickerMatch?.[1] || null;
 
     let liveTokenContext = "No specific Solana token queried in prompt.";
     const citations: string[] = [];

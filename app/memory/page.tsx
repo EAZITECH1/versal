@@ -116,24 +116,24 @@ export default function MemoryPage() {
       </div>
 
       {notice && (
-        <div className="rounded-xl border border-sky-400/35 bg-sky-500/10 px-4 py-3 font-mono text-xs text-sky-200">
+        <div className="rounded-xl border border-sky-400/35 bg-sky-500/10 px-4 py-3 font-mono text-xs text-sky-200 break-words [overflow-wrap:anywhere]">
           {notice}
         </div>
       )}
 
       {/* Search & Add */}
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="terminal-panel p-4 sm:p-5 space-y-3">
+        <div className="terminal-panel p-4 sm:p-5 space-y-3 min-w-0">
           <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
             Semantic Search (Mem0 Cloud)
           </div>
-          <form onSubmit={handleSearch} className="flex gap-2">
+          <form onSubmit={handleSearch} className="flex flex-wrap sm:flex-nowrap gap-2 min-w-0">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search past verdicts, rugs, breaches..."
-              className="terminal-input flex-1 h-9 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
+              className="terminal-input flex-1 min-w-0 h-9 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
             />
             <button
               type="submit"
@@ -157,23 +157,23 @@ export default function MemoryPage() {
           </form>
         </div>
 
-        <div className="terminal-panel p-4 sm:p-5 space-y-3">
+        <div className="terminal-panel p-4 sm:p-5 space-y-3 min-w-0">
           <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
             Record Risk Lesson
           </div>
-          <form onSubmit={handleAdd} className="space-y-2.5">
-            <div className="grid grid-cols-2 gap-2">
+          <form onSubmit={handleAdd} className="space-y-2.5 min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 type="text"
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value)}
                 placeholder="Symbol (e.g. BONK)"
-                className="terminal-input h-9 rounded-lg px-3 text-xs font-mono outline-none"
+                className="terminal-input h-9 rounded-lg px-3 text-xs font-mono outline-none min-w-0"
               />
               <select
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value as typeof severity)}
-                className="terminal-input h-9 rounded-lg px-3 text-xs font-mono outline-none"
+                className="terminal-input h-9 rounded-lg px-3 text-xs font-mono outline-none min-w-0"
               >
                 <option value="loss">Loss Lesson (triggers R10)</option>
                 <option value="rug">Global Rug Flag (triggers R10)</option>
@@ -181,18 +181,18 @@ export default function MemoryPage() {
                 <option value="info">Neutral Note</option>
               </select>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 min-w-0">
               <input
                 type="text"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Observation or trade lesson..."
-                className="terminal-input flex-1 h-9 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
+                className="terminal-input flex-1 min-w-0 h-9 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
               />
               <button
                 type="submit"
                 disabled={saving}
-                className="btn-machined h-9 px-4 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="btn-machined h-9 px-4 shrink-0 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Plus className="size-3.5" />
                 <span>Save</span>
@@ -244,7 +244,7 @@ export default function MemoryPage() {
                       </span>
                     )}
                   </div>
-                  <p className="text-white/90 leading-relaxed">{m.text}</p>
+                  <p className="text-white/90 leading-relaxed break-words [overflow-wrap:anywhere]">{m.text}</p>
                 </div>
               ))}
             </div>

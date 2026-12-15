@@ -37,14 +37,14 @@ export function ReceiptView({
   const snap = receipt.snapshot;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 min-w-0">
       {/* Verdict Header Ticket */}
-      <div className={cn("terminal-panel border p-4 sm:p-5 space-y-3", borderAccent)}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1.5">
+      <div className={cn("terminal-panel border p-4 sm:p-5 space-y-3 min-w-0", borderAccent)}>
+        <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
+          <div className="space-y-1.5 min-w-0 flex-1">
             <div className="flex items-center gap-2.5 flex-wrap">
               <VerdictBadge verdict={receipt.verdict} size="lg" />
-              <span className="text-base sm:text-lg font-semibold text-white tracking-tight num">
+              <span className="text-base sm:text-lg font-semibold text-white tracking-tight num break-words">
                 {receipt.intent.side.toUpperCase()} {formatUsd(receipt.intent.sizeUsd)} ·{" "}
                 {receipt.token?.symbol || receipt.intent.token}
               </span>
@@ -55,7 +55,7 @@ export function ReceiptView({
               )}
             </div>
             {receipt.token && (
-              <div className="text-xs text-fg-2 flex flex-wrap items-center gap-2 font-mono">
+              <div className="text-xs text-fg-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono break-words">
                 <span className="font-sans text-white/80">{receipt.token.name}</span>
                 <span>·</span>
                 <code className="text-[11px] text-white/70">
@@ -64,7 +64,7 @@ export function ReceiptView({
                 {snap?.pool && (
                   <>
                     <span>·</span>
-                    <span className="text-fg-3">
+                    <span className="text-fg-3 break-words">
                       {snap.pool.dex} ({snap.pool.name})
                     </span>
                   </>
@@ -97,13 +97,15 @@ export function ReceiptView({
           </div>
         </div>
 
-        <p className="text-sm text-white/90 leading-relaxed max-w-[75ch]">{receipt.explanation}</p>
+        <p className="text-sm text-white/90 leading-relaxed max-w-[75ch] break-words [overflow-wrap:anywhere]">
+          {receipt.explanation}
+        </p>
       </div>
 
       {/* Taoscan 4-Cell Grounded Telemetry Strip */}
       {snap && (
-        <div className="terminal-panel overflow-hidden grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
-          <div className="p-3.5 sm:p-4">
+        <div className="terminal-panel overflow-hidden grid grid-cols-2 sm:grid-cols-4 gap-px bg-white/[0.08]">
+          <div className="p-3.5 sm:p-4 bg-[#0D0F13]">
             <div className="font-mono text-[10px] uppercase tracking-wider text-fg-3">CoinGecko Price</div>
             <div className="text-base font-semibold text-white num font-mono mt-1">
               {formatUsd(snap.priceUsd)}
@@ -113,7 +115,7 @@ export function ReceiptView({
             </div>
           </div>
 
-          <div className="p-3.5 sm:p-4">
+          <div className="p-3.5 sm:p-4 bg-[#0D0F13]">
             <div className="font-mono text-[10px] uppercase tracking-wider text-fg-3">Pool Reserve</div>
             <div className="text-base font-semibold text-white num font-mono mt-1">
               {formatUsd(snap.pool?.reserveUsd, { compact: true })}
@@ -123,7 +125,7 @@ export function ReceiptView({
             </div>
           </div>
 
-          <div className="p-3.5 sm:p-4">
+          <div className="p-3.5 sm:p-4 bg-[#0D0F13]">
             <div className="font-mono text-[10px] uppercase tracking-wider text-fg-3">Est. Slippage</div>
             <div className="text-base font-semibold text-white num font-mono mt-1">
               {snap.slippage.estimatedPct !== null ? `~${snap.slippage.estimatedPct}%` : "—"}
@@ -131,7 +133,7 @@ export function ReceiptView({
             <div className="text-[10px] text-fg-3 mt-0.5">Constant-product est.</div>
           </div>
 
-          <div className="p-3.5 sm:p-4">
+          <div className="p-3.5 sm:p-4 bg-[#0D0F13]">
             <div className="font-mono text-[10px] uppercase tracking-wider text-fg-3">LP-Adj. Top 10</div>
             <div className="text-base font-semibold text-white num font-mono mt-1">
               {snap.security.lpAdjustedTop10Pct !== null
@@ -147,11 +149,11 @@ export function ReceiptView({
         </div>
       )}
 
-      {/* Deterministic Policy Rules Table (R1-R11) */}
+      {/* Deterministic Policy Rules Table (R1-R13) */}
       <div className="terminal-panel overflow-hidden">
-        <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-white/[0.015]">
+        <div className="px-4 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2 bg-white/[0.015]">
           <div className="flex items-center gap-2">
-            <Shield className="size-3.5 text-electric-hi" strokeWidth={1.75} />
+            <Shield className="size-3.5 text-electric-hi shrink-0" strokeWidth={1.75} />
             <h3 className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
               Deterministic Policy Rules (R1–R13)
             </h3>
@@ -173,11 +175,13 @@ export function ReceiptView({
                   <span className="font-medium text-white">{r.name}</span>
                   <RuleStatusBadge status={r.status} />
                 </div>
-                <div className="text-[11px] text-fg-2 leading-relaxed">{r.detail}</div>
+                <div className="text-[11px] text-fg-2 leading-relaxed break-words [overflow-wrap:anywhere]">
+                  {r.detail}
+                </div>
               </div>
 
               <div className="sm:text-right shrink-0 space-y-0.5 font-mono">
-                <div className="text-xs font-medium text-white num">{r.observed}</div>
+                <div className="text-xs font-medium text-white num break-words">{r.observed}</div>
                 <div className="text-[10px] text-fg-3 num">Limit: {r.threshold}</div>
               </div>
             </div>
@@ -229,7 +233,7 @@ export function ReceiptView({
                       </span>
                     )}
                   </div>
-                  <p className="text-white/90 leading-relaxed">{m.text}</p>
+                  <p className="text-white/90 leading-relaxed break-words [overflow-wrap:anywhere]">{m.text}</p>
                 </div>
               ))}
             </div>
@@ -238,12 +242,12 @@ export function ReceiptView({
       </div>
 
       {/* Cryptographic Receipt Footer */}
-      <div className="terminal-panel p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="space-y-1 min-w-0">
+      <div className="terminal-panel p-4 flex flex-wrap items-center justify-between gap-3 text-xs min-w-0">
+        <div className="space-y-1 min-w-0 flex-1">
           <div className="flex items-center gap-2 text-fg-2 flex-wrap font-mono text-[11px]">
-            <Activity className="size-3.5 text-mint" strokeWidth={1.75} />
-            <span>
-              Receipt <code className="text-white">{receipt.id}</code> · Seq #{receipt.seq}
+            <Activity className="size-3.5 text-mint shrink-0" strokeWidth={1.75} />
+            <span className="break-all">
+              Receipt <code className="text-white">{receipt.id}</code> · <span className="whitespace-nowrap">Seq #{receipt.seq}</span>
             </span>
             <span>·</span>
             <span className="num">
@@ -252,13 +256,13 @@ export function ReceiptView({
             {receipt.mem0Decision && (
               <>
                 <span>·</span>
-                <span className="inline-flex items-center gap-1 rounded border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] text-sky-300">
+                <span className="inline-flex items-center gap-1 rounded border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] text-sky-300 max-w-full break-all">
                   Mem0 ({receipt.mem0Decision.backend}): {receipt.mem0Decision.id || "recorded"}
                 </span>
               </>
             )}
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-fg-3 font-mono truncate">
+          <div className="flex items-center gap-2 text-[11px] text-fg-3 font-mono break-all">
             <span>SHA-256: {receipt.hash}</span>
           </div>
         </div>
