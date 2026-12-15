@@ -358,9 +358,9 @@ function ArbiterConsoleInner() {
             />
 
             {/* Agent Identity, Vault & Rationale */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               <div className="sm:col-span-4 space-y-1.5">
-                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3 whitespace-nowrap truncate">
                   Agent Identity
                 </label>
                 <select
@@ -386,8 +386,8 @@ function ArbiterConsoleInner() {
               </div>
 
               <div className="sm:col-span-4 space-y-1.5">
-                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
-                  Agent Vault / Treasury (R9 Cap)
+                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3 whitespace-nowrap truncate">
+                  Agent Vault (R9 Cap)
                 </label>
                 <input
                   type="text"
@@ -399,7 +399,7 @@ function ArbiterConsoleInner() {
               </div>
 
               <div className="sm:col-span-4 space-y-1.5">
-                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3 whitespace-nowrap truncate">
                   Execution Rationale
                 </label>
                 <input

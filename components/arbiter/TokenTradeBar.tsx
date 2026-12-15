@@ -62,7 +62,7 @@ function TokenAvatar({
   const boxClass =
     size === "sm"
       ? "size-8 rounded-lg text-[11px]"
-      : "size-11 rounded-xl text-xs";
+      : "size-10 rounded-xl text-xs";
 
   const mono = (symbol || "SOL")
     .replace(/[^A-Za-z0-9]/g, "")
@@ -513,131 +513,118 @@ export function TokenTradeBar({
       </div>
 
       {/* 2. Unified Horizontal Token + Trade Size + Live Telemetry Strip */}
-      <div className="rounded-xl border border-white/[0.08] bg-[#0B0D11] px-4 py-3.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-        {/* Left Cluster: Token Avatar + $SYMBOL / QUOTE + Age + Mint Copy */}
-        <div className="flex items-center gap-3 min-w-0">
-          <TokenAvatar
-            symbol={displaySymbol}
-            imageUrl={selectedItem?.imageUrl}
-            size="md"
-          />
-          <div className="min-w-0">
-            <button
-              type="button"
-              onClick={() => {
-                setDropdownOpen((o) => !o);
-                requestAnimationFrame(() => searchInputRef.current?.focus());
-              }}
-              className="group inline-flex items-center gap-1.5 text-left cursor-pointer"
-              title="Switch Solana token"
-            >
-              <span className="text-base sm:text-lg font-semibold tracking-tight text-white group-hover:text-mint transition-colors truncate">
-                ${displaySymbol} <span className="text-fg-3 font-normal">/ {displayQuote}</span>
-              </span>
-              <ChevronDown
-                className={cn(
-                  "size-4 text-fg-2 transition-transform shrink-0",
-                  dropdownOpen && "rotate-180 text-white"
-                )}
-              />
-            </button>
-
-            <div className="flex items-center gap-2 mt-0.5 font-mono text-[11px]">
-              <span className="text-emerald-400 font-medium num">
-                {formatAge(selectedItem?.ageHours)}
-              </span>
-              <span className="text-fg-3 truncate">
-                {shortAddress(displayMint, 4, 4)}
-              </span>
-              {displayMint && (
-                <button
-                  type="button"
-                  onClick={handleCopyMint}
-                  aria-label="Copy token mint address"
-                  title={copiedMint ? "Copied" : "Copy mint or ticker"}
-                  className="inline-flex items-center gap-1 text-fg-3 hover:text-white transition-colors cursor-pointer"
-                >
-                  {copiedMint ? (
-                    <Check className="size-3 text-emerald-400" />
-                  ) : (
-                    <Copy className="size-3" />
-                  )}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Center + Right Telemetry Group */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between xl:justify-end gap-4 sm:gap-5">
-          {/* Center Cluster: Live Emerald Dot + Prominent Inline Editable Trade Size */}
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span
-                className="size-2 rounded-full bg-emerald-400 shrink-0"
-                aria-hidden="true"
-              />
-              <div className="inline-flex items-baseline gap-0.5">
-                <span className="text-xl sm:text-2xl font-mono font-semibold text-fg-2 select-none">
-                  $
+      <div className="rounded-xl border border-white/[0.08] bg-[#0B0D11] overflow-hidden">
+        <div className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+          {/* Zone 1: Token Avatar + $SYMBOL / QUOTE + Age + Mint Copy */}
+          <div className="flex items-center gap-3 shrink-0">
+            <TokenAvatar
+              symbol={displaySymbol}
+              imageUrl={selectedItem?.imageUrl}
+              size="md"
+            />
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDropdownOpen((o) => !o);
+                  requestAnimationFrame(() => searchInputRef.current?.focus());
+                }}
+                className="group inline-flex items-center gap-1.5 text-left cursor-pointer whitespace-nowrap"
+                title="Switch Solana token"
+              >
+                <span className="text-[15px] sm:text-base font-semibold tracking-tight text-white group-hover:text-mint transition-colors">
+                  ${displaySymbol}{" "}
+                  <span className="text-fg-3 font-normal">/ {displayQuote}</span>
                 </span>
-                <input
-                  type="number"
-                  min={1}
-                  step="any"
-                  inputMode="decimal"
-                  value={sizeUsd}
-                  onChange={(e) => onSizeUsdChange(e.target.value)}
-                  aria-label="Trade size in USD"
-                  className="w-[116px] bg-transparent border-b border-dashed border-white/[0.16] focus:border-mint text-xl sm:text-2xl font-mono font-semibold tracking-tight text-white outline-none py-0 leading-none num"
+                <ChevronDown
+                  className={cn(
+                    "size-3.5 text-fg-2 transition-transform shrink-0",
+                    dropdownOpen && "rotate-180 text-white"
+                  )}
                 />
+              </button>
+
+              <div className="flex items-center gap-2 mt-0.5 font-mono text-[11px] whitespace-nowrap">
+                <span className="text-emerald-400 font-medium num">
+                  {formatAge(selectedItem?.ageHours)}
+                </span>
+                <span className="text-fg-3">
+                  {shortAddress(displayMint, 4, 4)}
+                </span>
+                {displayMint && (
+                  <button
+                    type="button"
+                    onClick={handleCopyMint}
+                    aria-label="Copy token mint address"
+                    title={copiedMint ? "Copied" : "Copy mint or ticker"}
+                    className="inline-flex items-center gap-1 text-fg-3 hover:text-white transition-colors cursor-pointer"
+                  >
+                    {copiedMint ? (
+                      <Check className="size-3 text-emerald-400" />
+                    ) : (
+                      <Copy className="size-3" />
+                    )}
+                  </button>
+                )}
               </div>
             </div>
+          </div>
 
-            <div className="flex items-center gap-1 pl-4">
-              {USD_PRESETS.map((preset) => (
-                <button
-                  key={preset.value}
-                  type="button"
-                  onClick={() => onSizeUsdChange(preset.value)}
-                  className={cn(
-                    "rounded px-1.5 py-0.5 font-mono text-[10px] border transition-colors cursor-pointer num",
-                    sizeUsd === preset.value
-                      ? "border-white/30 bg-white/[0.1] text-white"
-                      : "border-white/[0.07] bg-transparent text-fg-3 hover:text-white"
-                  )}
-                >
-                  {preset.label}
-                </button>
-              ))}
+          {/* Zone 2: Live Emerald Dot + Prominent Inline Editable Trade Size */}
+          <div className="flex items-center gap-2 shrink-0">
+            <span
+              className="size-2 rounded-full bg-emerald-400 shrink-0"
+              aria-hidden="true"
+            />
+            <div className="inline-flex items-baseline gap-0.5">
+              <span className="text-lg sm:text-xl font-mono font-semibold text-fg-2 select-none">
+                $
+              </span>
+              <input
+                type="number"
+                min={1}
+                step="any"
+                inputMode="decimal"
+                value={sizeUsd}
+                onChange={(e) => onSizeUsdChange(e.target.value)}
+                aria-label="Trade size in USD"
+                style={{
+                  width: `${Math.max(4, Math.min(8, (sizeUsd || "1000").length + 1))}ch`,
+                }}
+                className="bg-transparent border-b border-dashed border-white/[0.18] focus:border-mint text-lg sm:text-xl font-mono font-semibold tracking-tight text-white outline-none py-0.5 leading-none num [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
             </div>
           </div>
 
           {/* Neutral Hairline Vertical Divider */}
           <div
-            className="hidden sm:block h-10 w-px bg-white/[0.09] shrink-0"
+            className="hidden sm:block h-8 w-px bg-white/[0.09] shrink-0"
             aria-hidden="true"
           />
 
-          {/* Right Cluster: 4 Live CoinGecko Telemetry Columns */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-2 shrink-0">
+          {/* Zone 3: 4 Live CoinGecko Telemetry Columns */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 shrink-0">
             <div>
-              <div className="font-sans text-[10.5px] text-fg-3">Price</div>
+              <div className="font-sans text-[10.5px] text-fg-3 whitespace-nowrap">
+                Price
+              </div>
               {hydrating && !selectedItem ? (
-                <div className="skeleton h-4 w-14 rounded mt-1" />
+                <div className="skeleton h-4 w-12 rounded mt-1" />
               ) : (
-                <div className="font-mono text-xs sm:text-sm font-semibold text-white num mt-0.5">
+                <div className="font-mono text-xs sm:text-[13px] font-semibold text-white num mt-0.5 whitespace-nowrap">
                   {formatUsd(selectedItem?.priceUsd)}
                 </div>
               )}
             </div>
 
             <div>
-              <div className="font-sans text-[10.5px] text-fg-3">Liquidity</div>
+              <div className="font-sans text-[10.5px] text-fg-3 whitespace-nowrap">
+                Liquidity
+              </div>
               {hydrating && !selectedItem ? (
-                <div className="skeleton h-4 w-14 rounded mt-1" />
+                <div className="skeleton h-4 w-12 rounded mt-1" />
               ) : (
-                <div className="font-mono text-xs sm:text-sm font-semibold text-white num mt-0.5">
+                <div className="font-mono text-xs sm:text-[13px] font-semibold text-white num mt-0.5 whitespace-nowrap">
                   {selectedItem?.reserveUsd
                     ? formatUsd(selectedItem.reserveUsd, { compact: true })
                     : "—"}
@@ -646,26 +633,28 @@ export function TokenTradeBar({
             </div>
 
             <div>
-              <div className="font-sans text-[10.5px] text-fg-3">
+              <div className="font-sans text-[10.5px] text-fg-3 whitespace-nowrap">
                 {volOrFdvLabel}
               </div>
               {hydrating && !selectedItem ? (
-                <div className="skeleton h-4 w-14 rounded mt-1" />
+                <div className="skeleton h-4 w-12 rounded mt-1" />
               ) : (
-                <div className="font-mono text-xs sm:text-sm font-semibold text-white num mt-0.5">
+                <div className="font-mono text-xs sm:text-[13px] font-semibold text-white num mt-0.5 whitespace-nowrap">
                   {formatUsd(volOrFdvVal, { compact: true })}
                 </div>
               )}
             </div>
 
             <div>
-              <div className="font-sans text-[10.5px] text-fg-3">24h</div>
+              <div className="font-sans text-[10.5px] text-fg-3 whitespace-nowrap">
+                24h
+              </div>
               {hydrating && !selectedItem ? (
-                <div className="skeleton h-4 w-14 rounded mt-1" />
+                <div className="skeleton h-4 w-12 rounded mt-1" />
               ) : (
                 <div
                   className={cn(
-                    "font-mono text-xs sm:text-sm font-semibold num mt-0.5",
+                    "font-mono text-xs sm:text-[13px] font-semibold num mt-0.5 whitespace-nowrap",
                     changePct === null
                       ? "text-fg-2"
                       : changePct >= 0
@@ -678,6 +667,36 @@ export function TokenTradeBar({
               )}
             </div>
           </div>
+        </div>
+
+        {/* Slim Presets & Live Pool Footer */}
+        <div className="px-4 py-2 border-t border-white/[0.06] bg-white/[0.012] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-fg-3 mr-0.5">
+              SIZE:
+            </span>
+            {USD_PRESETS.map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                onClick={() => onSizeUsdChange(preset.value)}
+                className={cn(
+                  "rounded px-2 py-0.5 font-mono text-[10.5px] border transition-colors cursor-pointer num",
+                  sizeUsd === preset.value
+                    ? "border-white/30 bg-white/[0.12] text-white font-medium"
+                    : "border-white/[0.07] bg-transparent text-fg-3 hover:text-white"
+                )}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          <span className="font-mono text-[10px] uppercase tracking-wider text-fg-3">
+            {selectedItem?.dex
+              ? `DEX: ${selectedItem.dex} · COINGECKO PRO`
+              : "LIVE COINGECKO PRO"}
+          </span>
         </div>
       </div>
     </div>
