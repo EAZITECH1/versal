@@ -325,3 +325,21 @@ export interface RadarPool {
   quickFlags: string[];
   isRwa?: boolean;
 }
+
+export interface TokenSearchItem {
+  mint: string;
+  symbol: string;
+  quoteSymbol: string;
+  name: string;
+  imageUrl: string | null;
+  dex: string;
+  poolAddress: string;
+  priceUsd: number | null;
+  reserveUsd: number;
+  volume24hUsd: number;
+  fdvUsd: number | null;
+  marketCapUsd: number | null;
+  priceChange24hPct: number | null;
+  createdAt: string | null;
+  ageHours: number | null;
+}

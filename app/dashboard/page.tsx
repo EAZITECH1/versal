@@ -13,6 +13,7 @@ import {
   Check,
 } from "lucide-react";
 import { ReceiptView } from "@/components/arbiter/ReceiptView";
+import { TokenTradeBar } from "@/components/arbiter/TokenTradeBar";
 import { VerdictBadge } from "@/components/arbiter/VerdictBadge";
 import {
   DEFAULT_MANDATE,
@@ -20,18 +21,9 @@ import {
   type Mandate,
   type Receipt,
   type Side,
+  type TokenSearchItem,
 } from "@/lib/arbiter/types";
 import { cn, formatUsd } from "@/lib/utils";
-
-const QUICK_TOKENS = [
-  { label: "JUP", value: "JUP" },
-  { label: "BONK", value: "BONK" },
-  { label: "WIF", value: "WIF" },
-  { label: "SOL", value: "SOL" },
-  { label: "TSLAx (RWA)", value: "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB" },
-];
-
-const USD_PRESETS = ["250", "1000", "5000", "25000"];
 
 function ArbiterConsoleInner() {
   const searchParams = useSearchParams();
@@ -192,6 +184,38 @@ function ArbiterConsoleInner() {
   const anchorPct = Math.round((anchorPassed / Math.max(1, anchorTotal)) * 100);
   const filledTicks = Math.round((anchorPct / 100) * 30);
 
+  const hydratedPreview = React.useMemo<Partial<TokenSearchItem> | null>(() => {
+    if (!receipt?.token?.mint || !receipt.snapshot) return null;
+    const pool = receipt.snapshot.pool;
+    const createdAt = pool?.createdAt ?? null;
+    const ms = createdAt ? Date.parse(createdAt) : NaN;
+    const ageHours = Number.isFinite(ms)
+      ? Number(((Date.now() - ms) / 3_600_000).toFixed(1))
+      : null;
+    const quoteRaw = pool?.name?.split("/")[1];
+    const quoteSymbol = quoteRaw
+      ? quoteRaw.replace(/\d+(\.\d+)?%/g, "").replace(/\s+/g, " ").trim() || "SOL"
+      : "SOL";
+
+    return {
+      mint: receipt.token.mint,
+      symbol: receipt.token.symbol,
+      quoteSymbol,
+      name: receipt.token.name,
+      imageUrl: receipt.token.imageUrl,
+      dex: pool?.dex || "solana",
+      poolAddress: pool?.address || "",
+      priceUsd: receipt.snapshot.priceUsd,
+      reserveUsd: pool?.reserveUsd ?? receipt.snapshot.totalLiquidityUsd,
+      volume24hUsd: pool?.volume24hUsd ?? 0,
+      fdvUsd: receipt.snapshot.fdvUsd,
+      marketCapUsd: receipt.snapshot.marketCapUsd,
+      priceChange24hPct: pool?.priceChange24hPct ?? null,
+      createdAt,
+      ageHours,
+    };
+  }, [receipt]);
+
   return (
     <div className="space-y-5 max-w-[1200px]">
       {/* Overview Heading */}
@@ -290,10 +314,10 @@ function ArbiterConsoleInner() {
         {/* Left 8 Cols: Taoscan Execution Ticket */}
         <form
           onSubmit={runCheck}
-          className="lg:col-span-8 terminal-panel overflow-hidden flex flex-col justify-between"
+          className="lg:col-span-8 terminal-panel overflow-visible flex flex-col justify-between"
         >
           {/* Ticket Top Bar */}
-          <div className="px-4 sm:px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-white/[0.015]">
+          <div className="rounded-t-2xl px-4 sm:px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-white/[0.015]">
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-4 text-mint" strokeWidth={1.75} />
               <span className="font-mono text-xs font-semibold uppercase tracking-wider text-white">
@@ -324,77 +348,18 @@ function ArbiterConsoleInner() {
           </div>
 
           <div className="p-4 sm:p-5 space-y-4">
-            {/* Quick Token Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-fg-3 mr-1">
-                  TOKENS:
-                </span>
-                {QUICK_TOKENS.map((qt) => (
-                  <button
-                    key={qt.label}
-                    type="button"
-                    onClick={() => setToken(qt.value)}
-                    className={cn(
-                      "rounded-md px-2.5 py-1 font-mono text-[11px] font-medium border transition-colors cursor-pointer",
-                      token === qt.value
-                        ? "bg-[#F4F5F7] text-[#090A0D] border-white font-semibold"
-                        : "bg-[#090B0F] border-white/[0.09] text-fg-2 hover:text-white"
-                    )}
-                  >
-                    {qt.label}
-                  </button>
-                ))}
-              </div>
+            {/* Search Command + Unified Token / Size / Live Telemetry Strip */}
+            <TokenTradeBar
+              token={token}
+              onTokenChange={setToken}
+              sizeUsd={sizeUsd}
+              onSizeUsdChange={setSizeUsd}
+              hydratedPreview={hydratedPreview}
+            />
 
-              <div className="flex items-center gap-1">
-                {USD_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setSizeUsd(preset)}
-                    className={cn(
-                      "rounded px-2 py-0.5 font-mono text-[10.5px] border transition-colors cursor-pointer num",
-                      sizeUsd === preset
-                        ? "border-white/30 bg-white/10 text-white"
-                        : "border-white/[0.07] bg-transparent text-fg-3 hover:text-white"
-                    )}
-                  >
-                    ${Number(preset) >= 1000 ? `${Number(preset) / 1000}k` : preset}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Primary Inputs */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-              <div className="sm:col-span-6 space-y-1.5">
-                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
-                  Solana Ticker or Mint Address
-                </label>
-                <input
-                  type="text"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder="JUP, BONK, or Solana mint..."
-                  className="terminal-input w-full h-10 rounded-lg px-3 text-sm font-mono placeholder:text-fg-3 outline-none"
-                />
-              </div>
-
-              <div className="sm:col-span-3 space-y-1.5">
-                <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
-                  Size (USD)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={sizeUsd}
-                  onChange={(e) => setSizeUsd(e.target.value)}
-                  className="terminal-input w-full h-10 rounded-lg px-3 text-sm font-mono outline-none num"
-                />
-              </div>
-
-              <div className="sm:col-span-3 space-y-1.5">
+            {/* Agent Identity, Vault & Rationale */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+              <div className="sm:col-span-4 space-y-1.5">
                 <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
                   Agent Identity
                 </label>
@@ -419,32 +384,29 @@ function ArbiterConsoleInner() {
                   )}
                 </select>
               </div>
-            </div>
 
-            {/* Agent Vault & Rationale */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
-              <div className="sm:col-span-6 space-y-1.5">
+              <div className="sm:col-span-4 space-y-1.5">
                 <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
-                  Agent Vault / Treasury Address (Optional · R9 Cap)
+                  Agent Vault / Treasury (R9 Cap)
                 </label>
                 <input
                   type="text"
                   value={wallet}
                   onChange={(e) => setWallet(e.target.value)}
-                  placeholder="Solana agent vault public key..."
+                  placeholder="Optional Solana public key..."
                   className="terminal-input w-full h-10 rounded-lg px-3 text-xs font-mono placeholder:text-fg-3 outline-none"
                 />
               </div>
 
-              <div className="sm:col-span-6 space-y-1.5">
+              <div className="sm:col-span-4 space-y-1.5">
                 <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
-                  Agent Execution Rationale (Optional)
+                  Execution Rationale
                 </label>
                 <input
                   type="text"
                   value={rationale}
                   onChange={(e) => setRationale(e.target.value)}
-                  placeholder="Breakout above 4H range on rising DEX volume"
+                  placeholder="Breakout above 4H DEX range"
                   className="terminal-input w-full h-10 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
                 />
               </div>
@@ -582,7 +544,7 @@ function ArbiterConsoleInner() {
           </div>
 
           {/* Ticket Submit Bar */}
-          <div className="px-4 sm:px-5 py-3.5 border-t border-white/[0.08] bg-white/[0.015] flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-b-2xl px-4 sm:px-5 py-3.5 border-t border-white/[0.08] bg-white/[0.015] flex flex-wrap items-center justify-between gap-3">
             <span className="font-mono text-[10.5px] text-fg-3">
               SHA-256 receipt + Solana slot · Data by Coingecko API
             </span>
