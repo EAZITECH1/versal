@@ -121,6 +121,13 @@ export default function MemoryPage() {
         </div>
       )}
 
+      <div className="terminal-panel px-4 py-3 text-xs text-fg-2 bg-[#0D1015]">
+        <strong className="font-mono text-[11px] uppercase tracking-wider text-mint mr-2">
+          How It Works:
+        </strong>
+        Every loss or rug record saved here is automatically recalled by <strong className="text-white">Rule R10</strong> to warn or block future trades on that token.
+      </div>
+
       {/* Search & Add */}
       <div className="grid md:grid-cols-2 gap-4">
         <div className="terminal-panel p-4 sm:p-5 space-y-3 min-w-0">

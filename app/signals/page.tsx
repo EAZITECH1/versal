@@ -182,8 +182,17 @@ export default function AgentCallsPage() {
       {/* Create Arbiter-Gated Agent Call */}
       <div className="terminal-panel overflow-visible p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
-            Log Arbiter-Gated 24h LONG Agent Call
+          <div className="space-y-1">
+            <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">
+              Log Arbiter-Gated 24h LONG Agent Call
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10.5px] text-fg-3">
+              <span className="text-white/80">1. Search Solana token</span>
+              <span>→</span>
+              <span className="text-mint">2. Click &ldquo;Generate AI Signal&rdquo;</span>
+              <span>→</span>
+              <span>3. Click &ldquo;Log Call&rdquo; &amp; settle on 24h OHLCV</span>
+            </div>
           </div>
           <button
             type="button"

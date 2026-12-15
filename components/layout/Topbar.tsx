@@ -10,10 +10,12 @@ import {
   ChevronDown,
   ChevronRight,
   Database,
+  HelpCircle,
   LogOut,
   ShieldCheck,
   FileCheck2,
 } from "lucide-react";
+import { GuidedTourModal } from "@/components/layout/GuidedTourModal";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +47,7 @@ export function Topbar({
   const pathname = usePathname();
   const { data: session } = useSession();
   const user = session?.user;
+  const [guideOpen, setGuideOpen] = React.useState(false);
 
   const pageTitle = React.useMemo(() => {
     const match = Object.entries(ROUTE_TITLES).find(([prefix]) =>
@@ -94,6 +97,16 @@ export function Topbar({
           <span className="size-1.5 rounded-full bg-mint" />
           Data by Coingecko API
         </span>
+
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          aria-label="Open 60-second guide"
+          className="glass-pill inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-fg-2 hover:text-white hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer"
+        >
+          <HelpCircle className="size-3.5 text-mint" strokeWidth={1.75} />
+          <span className="hidden sm:inline">Guide</span>
+        </button>
 
         <button
           type="button"
@@ -198,6 +211,8 @@ export function Topbar({
           </DropdownMenu>
         )}
       </div>
+
+      <GuidedTourModal open={guideOpen} onOpenChange={setGuideOpen} />
     </header>
   );
 }

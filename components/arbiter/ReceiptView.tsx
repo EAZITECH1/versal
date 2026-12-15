@@ -85,14 +85,22 @@ export function ReceiptView({
               </button>
             )}
             {showActions && receipt.id !== "preview" && (
-              <Link
-                href={`/verify/${receipt.id}`}
-                target="_blank"
-                className="glass-pill inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-white hover:bg-white/[0.08]"
-              >
-                <span>Verify Receipt</span>
-                <ExternalLink className="size-3" />
-              </Link>
+              <>
+                <Link
+                  href={`/verify/${receipt.id}`}
+                  target="_blank"
+                  className="glass-pill inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-white hover:bg-white/[0.08]"
+                >
+                  <span>Verify Receipt</span>
+                  <ExternalLink className="size-3" />
+                </Link>
+                <Link
+                  href="/receipts"
+                  className="glass-pill inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-fg-2 hover:text-white hover:bg-white/[0.08]"
+                >
+                  <span>Dispute Replay →</span>
+                </Link>
+              </>
             )}
           </div>
         </div>

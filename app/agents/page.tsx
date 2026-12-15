@@ -173,6 +173,22 @@ if (receipt.verdict === "VETO") throw new Error(receipt.reasons.join("; "));`;
         </p>
       </div>
 
+      {/* 3-Step Connect Guide */}
+      <div className="terminal-panel px-4 py-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs font-mono bg-[#0D1015]">
+        <div className="flex items-center gap-2 text-fg-2">
+          <span className="text-mint font-semibold shrink-0">01.</span>
+          <span>Create an agent API key below</span>
+        </div>
+        <div className="flex items-center gap-2 text-fg-2">
+          <span className="text-white font-semibold shrink-0">02.</span>
+          <span>Test live MCP tools in 1 click</span>
+        </div>
+        <div className="flex items-center gap-2 text-fg-2">
+          <span className="text-emerald-300 font-semibold shrink-0">03.</span>
+          <span>Paste URL/config into Claude, ChatGPT, or your bot</span>
+        </div>
+      </div>
+
       {/* Register AI Agent Panel */}
       <div className="terminal-panel p-4 sm:p-5 space-y-3">
         <div className="font-mono text-[11px] uppercase tracking-wider font-semibold text-white">

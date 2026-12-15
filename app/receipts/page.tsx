@@ -181,7 +181,7 @@ export default function ReceiptsPage() {
                         Dispute Replay &amp; Audit
                       </h2>
                       <p className="text-[11px] text-fg-3 mt-0.5">
-                        Recomputes SHA-256 hash, checks chain link, and classifies root cause.
+                        Simulate whether the agent obeyed or ignored this verdict, or open a shareable SHA-256 Public Proof.
                       </p>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">

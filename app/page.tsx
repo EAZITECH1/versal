@@ -89,6 +89,12 @@ export default function LandingPage() {
             Token Radar
           </Link>
           <Link
+            href="/playground"
+            className="hidden md:inline-flex font-mono text-xs text-fg-2 hover:text-white transition-colors px-2.5 py-1.5"
+          >
+            Live Demos
+          </Link>
+          <Link
             href="/agents"
             className="hidden sm:inline-flex font-mono text-xs text-fg-2 hover:text-white transition-colors px-2.5 py-1.5"
           >
@@ -362,6 +368,47 @@ export default function LandingPage() {
                 </div>
               </div>
             </motion.div>
+          </div>
+        </section>
+
+        {/* ─── How Versal Works in 3 Steps (5-Second Onboarding Strip) ──────── */}
+        <section className="py-10 sm:py-12 border-t border-white/[0.07]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="terminal-panel p-5 space-y-2">
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-mint">
+                01 · Agent Proposes Trade
+              </div>
+              <h2 className="text-sm font-semibold text-white">
+                Search Any Solana Token or Connect via MCP
+              </h2>
+              <p className="text-xs text-fg-2 leading-relaxed">
+                Pick a token &amp; USD/SOL size in the console—or let Claude, ChatGPT, or your trading bot send a pre-trade request to <code className="font-mono text-white">/api/mcp</code>.
+              </p>
+            </div>
+
+            <div className="terminal-panel p-5 space-y-2">
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-white">
+                02 · 13 Rules + Mem0 Audit
+              </div>
+              <h2 className="text-sm font-semibold text-white">
+                Live CoinGecko Depth, Rug &amp; Memory Check
+              </h2>
+              <p className="text-xs text-fg-2 leading-relaxed">
+                Versal inspects pool liquidity, slippage, copycat mints, freeze authority, active LP drains, and past Mem0 rug lessons before any swap executes.
+              </p>
+            </div>
+
+            <div className="terminal-panel p-5 space-y-2">
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-emerald-300">
+                03 · Signed Receipt &amp; Replay
+              </div>
+              <h2 className="text-sm font-semibold text-white">
+                APPROVE, CAUTION, or VETO Proof
+              </h2>
+              <p className="text-xs text-fg-2 leading-relaxed">
+                Every check returns a deterministic verdict chained via SHA-256 + Solana slot—verifiable publicly in any browser with tamper detection.
+              </p>
+            </div>
           </div>
         </section>
 

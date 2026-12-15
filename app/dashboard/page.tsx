@@ -11,6 +11,8 @@ import {
   ChevronUp,
   ArrowRight,
   Check,
+  Sparkles,
+  X,
 } from "lucide-react";
 import { ReceiptView } from "@/components/arbiter/ReceiptView";
 import { TokenSearchStrip, TradeAmountCard } from "@/components/arbiter/TokenTradeBar";
@@ -53,6 +55,26 @@ function ArbiterConsoleInner() {
   const [mandateNotice, setMandateNotice] = React.useState<string | null>(null);
   const [publishing, setPublishing] = React.useState(false);
   const [signalNotice, setSignalNotice] = React.useState<string | null>(null);
+  const [showQuickStart, setShowQuickStart] = React.useState(true);
+
+  React.useEffect(() => {
+    try {
+      if (localStorage.getItem("versal_quickstart_hidden") === "1") {
+        setShowQuickStart(false);
+      }
+    } catch {
+      // ignore storage access issues
+    }
+  }, []);
+
+  const dismissQuickStart = () => {
+    setShowQuickStart(false);
+    try {
+      localStorage.setItem("versal_quickstart_hidden", "1");
+    } catch {
+      // ignore
+    }
+  };
 
   React.useEffect(() => {
     const qTok = searchParams.get("token");
@@ -109,9 +131,18 @@ function ArbiterConsoleInner() {
     }
   };
 
-  const runCheck = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!token.trim() || loading) return;
+  const executeCheck = async (overrides?: {
+    token?: string;
+    side?: Side;
+    sizeUsd?: string;
+    rationale?: string;
+  }) => {
+    const activeToken = (overrides?.token ?? token).trim();
+    const activeSide = overrides?.side ?? side;
+    const activeSize = Number(overrides?.sizeUsd ?? sizeUsd) || 1000;
+    const activeRationale = (overrides?.rationale ?? rationale).trim();
+    if (!activeToken || loading) return;
+
     setLoading(true);
     setError(null);
     setSignalNotice(null);
@@ -120,11 +151,11 @@ function ArbiterConsoleInner() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          token: token.trim(),
-          side,
-          sizeUsd: Number(sizeUsd) || 1000,
+          token: activeToken,
+          side: activeSide,
+          sizeUsd: activeSize,
           wallet: wallet.trim() || undefined,
-          rationale: rationale.trim() || undefined,
+          rationale: activeRationale || undefined,
           agentId: agentId || undefined,
           mandate,
         }),
@@ -141,6 +172,28 @@ function ArbiterConsoleInner() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const runCheck = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    await executeCheck();
+  };
+
+  const runQuickDemo = async (
+    demoToken: string,
+    demoSizeUsd: string,
+    demoRationale: string
+  ) => {
+    setToken(demoToken);
+    setSide("buy");
+    setSizeUsd(demoSizeUsd);
+    setRationale(demoRationale);
+    await executeCheck({
+      token: demoToken,
+      side: "buy",
+      sizeUsd: demoSizeUsd,
+      rationale: demoRationale,
+    });
   };
 
   const handlePublishSignal = async (r: Receipt) => {
@@ -235,6 +288,54 @@ function ArbiterConsoleInner() {
           </div>
         )}
       </div>
+
+      {/* First-Time Quick-Start 1-Click Live Demos */}
+      {showQuickStart && (
+        <div className="terminal-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-[#0D1015]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-wider text-mint font-semibold">
+              <Sparkles className="size-3.5" />
+              <span>Start Here · Try a 1-Click Live Check:</span>
+            </span>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => runQuickDemo("JUP", "1000", "Quick-start blue-chip safety check")}
+              className="glass-pill rounded-full px-3 py-1 font-mono text-[11px] text-white hover:bg-white/[0.08] cursor-pointer disabled:opacity-50"
+            >
+              1. Safe Blue-Chip (JUP · $1K)
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() =>
+                runQuickDemo(
+                  "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+                  "1000",
+                  "Quick-start tokenized RWA exemption check"
+                )
+              }
+              className="glass-pill rounded-full px-3 py-1 font-mono text-[11px] text-white hover:bg-white/[0.08] cursor-pointer disabled:opacity-50"
+            >
+              2. Tokenized Stock RWA (TSLAx · $1K)
+            </button>
+            <Link
+              href="/playground"
+              className="glass-pill rounded-full px-3 py-1 font-mono text-[11px] text-rose-300 border-rose-400/25 hover:bg-rose-500/10"
+            >
+              3. Try Thin-Pool VETO Trap →
+            </Link>
+          </div>
+          <button
+            type="button"
+            onClick={dismissQuickStart}
+            aria-label="Dismiss quick-start guide"
+            className="text-fg-3 hover:text-white p-1 cursor-pointer shrink-0"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* 4-Card AXON Machined KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -347,7 +448,7 @@ function ArbiterConsoleInner() {
             />
 
             {/* Agent Identity, Vault & Rationale */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
               <div className="sm:col-span-4 space-y-1.5 min-w-0">
                 <label className="block font-mono text-[10.5px] uppercase tracking-wider text-fg-3 whitespace-nowrap truncate">
                   Agent Identity
@@ -372,6 +473,7 @@ function ArbiterConsoleInner() {
                     ))
                   )}
                 </select>
+                <p className="text-[10.5px] text-fg-3">Whose risk limits apply</p>
               </div>
 
               <div className="sm:col-span-4 space-y-1.5">
@@ -385,6 +487,7 @@ function ArbiterConsoleInner() {
                   placeholder="Optional Solana public key..."
                   className="terminal-input w-full h-10 rounded-lg px-3 text-xs font-mono placeholder:text-fg-3 outline-none"
                 />
+                <p className="text-[10.5px] text-fg-3">Optional: enforces max wallet %</p>
               </div>
 
               <div className="sm:col-span-4 space-y-1.5">
@@ -398,6 +501,7 @@ function ArbiterConsoleInner() {
                   placeholder="Breakout above 4H DEX range"
                   className="terminal-input w-full h-10 rounded-lg px-3 text-xs placeholder:text-fg-3 outline-none"
                 />
+                <p className="text-[10.5px] text-fg-3">Recorded in signed receipt</p>
               </div>
             </div>
 
@@ -557,13 +661,18 @@ function ArbiterConsoleInner() {
         {/* Right 4 Cols: Signature AXON Pure-White Policy Regime Anchor Card */}
         <div className="lg:col-span-4 min-w-0 axon-white-card p-5 flex flex-col justify-between gap-5">
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold tracking-tight text-[#090A0D]">
-                Policy Regime
-              </span>
-              <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#525866]">
-                {anchorReceipt ? anchorReceipt.token?.symbol || anchorReceipt.intent.token : "MANDATE"}
-              </span>
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold tracking-tight text-[#090A0D]">
+                  Policy Regime
+                </span>
+                <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#525866]">
+                  {anchorReceipt ? anchorReceipt.token?.symbol || anchorReceipt.intent.token : "MANDATE"}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#525866] mt-0.5">
+                Hard guardrails enforced before any bot swaps
+              </p>
             </div>
 
             <div className="flex items-baseline justify-between gap-2">
@@ -681,13 +790,54 @@ function ArbiterConsoleInner() {
         </div>
       )}
 
-      {!loading && receipt && (
+      {!loading && receipt ? (
         <ReceiptView
           receipt={receipt}
           onPublishSignal={handlePublishSignal}
           publishing={publishing}
         />
-      )}
+      ) : !loading && !error ? (
+        <div className="terminal-panel p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-[10.5px] uppercase tracking-wider text-fg-3">
+              [ HOW A PRE-TRADE CHECK WORKS ]
+            </span>
+            <Link
+              href="/playground"
+              className="font-mono text-[11px] text-mint hover:underline inline-flex items-center gap-1"
+            >
+              <span>Prefer guided scenarios? Try Agent Playground</span>
+              <ArrowRight className="size-3" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="rounded-xl border border-white/[0.07] bg-[#08090B] p-3.5 space-y-1">
+              <div className="font-mono text-[10.5px] text-mint font-semibold">
+                1. Pick Solana Token &amp; Size
+              </div>
+              <p className="text-fg-2 leading-relaxed">
+                Search any Solana ticker or paste a mint address (`⌘K`), then enter USD or SOL trade size.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#08090B] p-3.5 space-y-1">
+              <div className="font-mono text-[10.5px] text-white font-semibold">
+                2. 13 Rules + Mem0 Audit
+              </div>
+              <p className="text-fg-2 leading-relaxed">
+                Versal checks CoinGecko pool depth, slippage, mint/freeze flags, LP drains, and past Mem0 rugs.
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.07] bg-[#08090B] p-3.5 space-y-1">
+              <div className="font-mono text-[10.5px] text-emerald-300 font-semibold">
+                3. Verdict + SHA-256 Receipt
+              </div>
+              <p className="text-fg-2 leading-relaxed">
+                Receive <strong className="text-white">APPROVE</strong>, <strong className="text-amber-300">CAUTION</strong>, or <strong className="text-rose-300">VETO</strong> with a verifiable receipt link.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

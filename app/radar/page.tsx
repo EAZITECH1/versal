@@ -84,29 +84,45 @@ export default function RadarPage() {
         />
       </div>
 
-      {/* AXON Segmented Pill Switcher */}
-      <div className="inline-flex items-center rounded-xl border border-white/[0.08] bg-[#0D0F13] p-1 flex-wrap gap-1">
-        {(
-          [
-            { id: "trending", label: "Trending Pools" },
-            { id: "new", label: "New Launches" },
-            { id: "rwas", label: "Tokenized Stocks & RWAs" },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={cn(
-              "rounded-lg px-3.5 py-1.5 font-mono text-xs font-medium transition-colors cursor-pointer",
-              tab === t.id
-                ? "bg-[#F4F5F7] text-[#090A0D] font-semibold"
-                : "text-fg-2 hover:text-white"
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* AXON Segmented Pill Switcher + Quick Verdict Key */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center rounded-xl border border-white/[0.08] bg-[#0D0F13] p-1 flex-wrap gap-1">
+          {(
+            [
+              { id: "trending", label: "Trending Pools" },
+              { id: "new", label: "New Launches" },
+              { id: "rwas", label: "Tokenized Stocks & RWAs" },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={cn(
+                "rounded-lg px-3.5 py-1.5 font-mono text-xs font-medium transition-colors cursor-pointer",
+                tab === t.id
+                  ? "bg-[#F4F5F7] text-[#090A0D] font-semibold"
+                  : "text-fg-2 hover:text-white"
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="font-mono text-[10.5px] text-fg-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span>
+            <strong className="text-emerald-300">APPROVE</strong>: Deep pool ≥$150k
+          </span>
+          <span>·</span>
+          <span>
+            <strong className="text-amber-300">CAUTION</strong>: New / mid depth
+          </span>
+          <span>·</span>
+          <span>
+            <strong className="text-rose-300">VETO</strong>: Thin pool &lt;$50k
+          </span>
+        </div>
       </div>
 
       {error && (
