@@ -372,7 +372,7 @@ export default function LandingPage() {
         </section>
 
         {/* ─── How Versal Works in 3 Steps (5-Second Onboarding Strip) ──────── */}
-        <section className="py-10 sm:py-12 border-t border-white/[0.07]">
+        <section id="how-it-works" className="py-10 sm:py-12 border-t border-white/[0.07]">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="terminal-panel p-5 space-y-2">
               <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-mint">
@@ -689,17 +689,171 @@ export default function LandingPage() {
         </section>
       </main>
 
-      {/* Clean Footer */}
-      <footer className="relative z-10 max-w-[1320px] w-full mx-auto px-5 sm:px-8 py-7 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-xs text-fg-3 font-mono">
-        <span>Versal · Verifiable Agent Arbiter on Solana</span>
-        <a
-          href="https://www.coingecko.com/en/api"
-          target="_blank"
-          rel="noreferrer"
-          className="text-fg-2 hover:text-white transition-colors"
-        >
-          Data by Coingecko API
-        </a>
+      {/* Structured 4-Column Architectural Footer */}
+      <footer className="relative z-10 border-t border-white/[0.07] bg-[#08090B]">
+        <div className="max-w-[1320px] w-full mx-auto px-5 sm:px-8 pt-12 pb-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10">
+            {/* Brand Column */}
+            <div className="md:col-span-5 space-y-4">
+              <Logo markSize={24} />
+              <p className="text-xs sm:text-[13px] text-fg-2 leading-relaxed max-w-[38ch]">
+                Versal pairs live CoinGecko Pro market data with Mem0 risk memory to bring verifiable pre-trade accountability to Solana AI agents. Built on CoinGecko API, Solana Mainnet &amp; Mem0.
+              </p>
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] text-fg-3">
+                <span className="size-1.5 rounded-full bg-mint shrink-0" />
+                <span>CoinGecko Pro &amp; Mem0 Cloud Relayer</span>
+              </div>
+            </div>
+
+            {/* Product Column */}
+            <div className="md:col-span-2 space-y-3">
+              <div className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white">
+                Product
+              </div>
+              <ul className="space-y-2.5 text-xs text-fg-2">
+                <li>
+                  <Link href="/dashboard" className="hover:text-white transition-colors">
+                    Arbiter Console
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/radar" className="hover:text-white transition-colors">
+                    Token Radar
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/signals" className="hover:text-white transition-colors">
+                    Agent Calls
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/receipts" className="hover:text-white transition-colors">
+                    Receipts &amp; Replay
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/memory" className="hover:text-white transition-colors">
+                    Memory Vault
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/agents" className="hover:text-white transition-colors">
+                    Agents &amp; MCP
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Resources Column */}
+            <div className="md:col-span-2 space-y-3">
+              <div className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white">
+                Resources
+              </div>
+              <ul className="space-y-2.5 text-xs text-fg-2">
+                <li>
+                  <a href="#how-it-works" className="hover:text-white transition-colors">
+                    How It Works
+                  </a>
+                </li>
+                <li>
+                  <Link href="/playground" className="hover:text-white transition-colors">
+                    Agent Playground
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="/api/mcp"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 hover:text-white transition-colors"
+                  >
+                    <span>MCP Server</span>
+                    <ExternalLink className="size-3 text-fg-3" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.coingecko.com/en/api"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 hover:text-white transition-colors"
+                  >
+                    <span>CoinGecko API</span>
+                    <ExternalLink className="size-3 text-fg-3" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://mem0.ai"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 hover:text-white transition-colors"
+                  >
+                    <span>Mem0 Platform</span>
+                    <ExternalLink className="size-3 text-fg-3" />
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Terminal Column */}
+            <div className="md:col-span-3 md:justify-self-end space-y-3">
+              <div className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white">
+                Terminal
+              </div>
+              <ul className="space-y-2.5 text-xs text-fg-2">
+                <li>
+                  <Link href="/dashboard" className="text-white font-medium hover:text-mint transition-colors">
+                    Open Console
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/auth/signin" className="hover:text-white transition-colors">
+                    Sign In
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/signals" className="hover:text-white transition-colors">
+                    Log Agent Call
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/radar" className="hover:text-white transition-colors">
+                    Live Pool Radar
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/agents" className="hover:text-white transition-colors">
+                    Connect Claude / GPT
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="/api/v1/status"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 hover:text-white transition-colors"
+                  >
+                    <span>API Status</span>
+                    <ExternalLink className="size-3 text-fg-3" />
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="pt-6 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-[11px] text-fg-3 font-mono">
+            <span>© 2026 Versal. Verifiable Pre-Trade Arbiter for Solana AI Agents.</span>
+            <a
+              href="https://www.coingecko.com/en/api"
+              target="_blank"
+              rel="noreferrer"
+              className="text-fg-2 hover:text-white transition-colors"
+            >
+              Data by Coingecko API · Mem0 Risk Memory on Solana
+            </a>
+          </div>
+        </div>
       </footer>
     </div>
   );

@@ -21,11 +21,14 @@ export function DialogContent({ className, children, ...props }: React.Component
     <DialogPrimitive.Portal>
       <Overlay />
       <DialogPrimitive.Content
-        className={cn("glass fixed left-1/2 top-1/2 z-50 w-[min(92vw,440px)] -translate-x-1/2 -translate-y-1/2 bg-ink-2/90 p-6", className)}
+        className={cn(
+          "glass fixed left-1/2 top-1/2 z-50 w-[min(92vw,440px)] max-h-[88dvh] overflow-y-auto scroll-panel -translate-x-1/2 -translate-y-1/2 bg-ink-2/90 p-6 outline-none focus:outline-none focus-visible:outline-none",
+          className
+        )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-full p-1.5 text-fg-2 hover:bg-white/10 hover:text-white" aria-label="Close">
+        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-full p-1.5 text-fg-2 hover:bg-white/10 hover:text-white cursor-pointer" aria-label="Close">
           <X className="size-4" />
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>

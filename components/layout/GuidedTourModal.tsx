@@ -54,12 +54,12 @@ export function GuidedTourModal({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(94vw,540px)] max-w-[540px] rounded-2xl border border-white/[0.12] bg-[#0D0F13] p-5 sm:p-6 space-y-4">
-        <div className="space-y-1.5 pr-7">
+      <DialogContent className="w-[min(94vw,540px)] max-w-[540px] max-h-[88dvh] overflow-y-auto scroll-panel rounded-2xl border border-white/[0.12] bg-[#0D0F13] p-4 sm:p-5 space-y-3 outline-none focus:outline-none focus-visible:outline-none">
+        <div className="space-y-1 pr-7">
           <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-mint">
             [ 60-SECOND WALKTHROUGH ]
           </div>
-          <DialogTitle className="text-lg font-semibold tracking-tight text-white">
+          <DialogTitle className="text-base sm:text-lg font-semibold tracking-tight text-white">
             How to Use Versal
           </DialogTitle>
           <DialogDescription className="text-xs leading-relaxed text-fg-2">
@@ -67,7 +67,7 @@ export function GuidedTourModal({
           </DialogDescription>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {TOUR_STEPS.map((step) => {
             const Icon = step.icon;
             return (
@@ -75,11 +75,11 @@ export function GuidedTourModal({
                 key={step.num}
                 href={step.href}
                 onClick={() => onOpenChange(false)}
-                className="group flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#08090B] p-3.5 hover:border-white/25 hover:bg-white/[0.03] transition-colors"
+                className="group flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#08090B] p-2.5 sm:p-3 hover:border-white/25 hover:bg-white/[0.03] transition-colors"
               >
-                <div className="flex items-start gap-3 min-w-0">
-                  <div className="size-8 rounded-lg border border-white/[0.08] bg-[#12151B] flex items-center justify-center shrink-0 mt-0.5">
-                    <Icon className={`size-4 ${step.accent}`} strokeWidth={1.75} />
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div className="size-7 rounded-lg border border-white/[0.08] bg-[#12151B] flex items-center justify-center shrink-0 mt-0.5">
+                    <Icon className={`size-3.5 ${step.accent}`} strokeWidth={1.75} />
                   </div>
                   <div className="min-w-0 space-y-0.5">
                     <div className="text-xs font-semibold text-white flex items-center gap-1.5">
@@ -87,7 +87,7 @@ export function GuidedTourModal({
                       <span>·</span>
                       <span>{step.title}</span>
                     </div>
-                    <p className="text-[11px] leading-relaxed text-fg-2">
+                    <p className="text-[11px] leading-snug text-fg-2">
                       {step.desc}
                     </p>
                   </div>
@@ -98,7 +98,7 @@ export function GuidedTourModal({
           })}
         </div>
 
-        <div className="rounded-xl border border-white/[0.08] bg-[#08090B] px-3.5 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[10.5px]">
+        <div className="rounded-xl border border-white/[0.08] bg-[#08090B] px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px]">
           <span className="text-fg-3 uppercase">Verdict Key:</span>
           <span className="text-emerald-300">
             <strong>APPROVE</strong> clear to execute
