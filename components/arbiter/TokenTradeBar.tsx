@@ -21,11 +21,20 @@ const BENCHMARK_TOKENS = [
   { label: "TSLAx RWA", value: "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB" },
 ];
 
+const SOL_MINT = "So11111111111111111111111111111111111111112";
+
 const USD_PRESETS = [
   { label: "$250", value: "250" },
   { label: "$1K", value: "1000" },
   { label: "$5K", value: "5000" },
   { label: "$25K", value: "25000" },
+];
+
+const SOL_PRESETS = [
+  { label: "1 SOL", value: "1" },
+  { label: "5 SOL", value: "5" },
+  { label: "10 SOL", value: "10" },
+  { label: "50 SOL", value: "50" },
 ];
 
 export interface TokenSearchStripProps {
@@ -675,6 +684,77 @@ export function TradeAmountCard({
   onSizeUsdChange,
 }: TradeAmountCardProps) {
   const amountInputRef = React.useRef<HTMLInputElement>(null);
+  const [unit, setUnit] = React.useState<"usd" | "sol">("usd");
+  const [solPriceUsd, setSolPriceUsd] = React.useState<number | null>(null);
+  const [solInput, setSolInput] = React.useState("1");
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/v1/tokens/search?q=${SOL_MINT}`, {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const price = Number(d?.items?.[0]?.priceUsd);
+        if (Number.isFinite(price) && price > 0) {
+          setSolPriceUsd(price);
+        }
+      })
+      .catch(() => null);
+    return () => controller.abort();
+  }, []);
+
+  const formatSolDisplay = (val: number) => {
+    const fixed = val < 1 ? val.toFixed(3) : val.toFixed(2);
+    return fixed.replace(/\.?0+$/, "") || "0";
+  };
+
+  const handleUnitSwitch = (next: "usd" | "sol") => {
+    if (next === unit) return;
+    if (next === "sol") {
+      if (!solPriceUsd || solPriceUsd <= 0) return;
+      const converted = (Number(sizeUsd) || 1000) / solPriceUsd;
+      setSolInput(formatSolDisplay(converted));
+      setUnit("sol");
+    } else {
+      setUnit("usd");
+    }
+  };
+
+  const handleInputChange = (val: string) => {
+    if (unit === "usd") {
+      onSizeUsdChange(val);
+    } else {
+      setSolInput(val);
+      const parsed = Number(val);
+      if (solPriceUsd && Number.isFinite(parsed) && parsed > 0) {
+        onSizeUsdChange(String(Number((parsed * solPriceUsd).toFixed(2))));
+      }
+    }
+  };
+
+  const handlePresetClick = (presetVal: string) => {
+    if (unit === "usd") {
+      onSizeUsdChange(presetVal);
+    } else {
+      setSolInput(presetVal);
+      const parsed = Number(presetVal);
+      if (solPriceUsd && Number.isFinite(parsed) && parsed > 0) {
+        onSizeUsdChange(String(Number((parsed * solPriceUsd).toFixed(2))));
+      }
+    }
+  };
+
+  const presets = unit === "usd" ? USD_PRESETS : SOL_PRESETS;
+  const activeValue = unit === "usd" ? sizeUsd : solInput;
+  const usdNum = Number(sizeUsd) || 0;
+  const equivLabel =
+    solPriceUsd && solPriceUsd > 0
+      ? unit === "sol"
+        ? `≈ ${formatUsd(usdNum)}`
+        : `≈ ${formatSolDisplay(usdNum / solPriceUsd)} SOL`
+      : null;
 
   return (
     <div className="space-y-2.5 min-w-0">
@@ -702,9 +782,9 @@ export function TradeAmountCard({
         })}
       </div>
 
-      {/* Clear Amount Input Box with Integrated Quick-Amount Bar */}
+      {/* Clear Amount Input Box with Live USD / SOL Toggle & Quick-Amount Bar */}
       <div className="rounded-xl border border-white/[0.1] bg-[#090B0F] overflow-hidden focus-within:border-white/25 transition-colors">
-        <div className="px-3.5 py-2.5 flex items-center gap-3">
+        <div className="px-3.5 py-2.5 flex items-center gap-2.5 sm:gap-3 min-w-0">
           <label
             htmlFor="arbiter-trade-amount"
             className="text-xs font-medium text-fg-2 shrink-0 cursor-pointer"
@@ -716,31 +796,75 @@ export function TradeAmountCard({
             id="arbiter-trade-amount"
             ref={amountInputRef}
             type="number"
-            min={1}
+            min={unit === "usd" ? 1 : 0.01}
             step="any"
             inputMode="decimal"
-            value={sizeUsd}
-            onChange={(e) => onSizeUsdChange(e.target.value)}
-            placeholder="1000"
+            value={activeValue}
+            onChange={(e) => handleInputChange(e.target.value)}
+            placeholder={unit === "usd" ? "1000" : "5"}
             className="flex-1 min-w-0 bg-transparent text-base sm:text-lg font-mono font-semibold text-white placeholder:text-fg-3 outline-none num [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           />
-          <div className="inline-flex items-center gap-1.5 shrink-0 font-mono text-xs font-semibold text-white select-none">
-            <span className="size-5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 inline-flex items-center justify-center text-[11px]">
-              $
+
+          {equivLabel && (
+            <span className="hidden sm:inline font-mono text-[11px] text-fg-3 num whitespace-nowrap shrink-0">
+              {equivLabel}
             </span>
-            <span>USD</span>
+          )}
+
+          {/* 1-Click Live USD / SOL Segmented Toggle */}
+          <div
+            role="group"
+            aria-label="Trade size currency"
+            className="inline-flex items-center rounded-lg border border-white/[0.1] bg-[#08090B] p-0.5 shrink-0 font-mono text-[11px]"
+          >
+            <button
+              type="button"
+              onClick={() => handleUnitSwitch("usd")}
+              className={cn(
+                "rounded-md px-2 py-1 transition-colors cursor-pointer border",
+                unit === "usd"
+                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/35 font-semibold"
+                  : "border-transparent text-fg-2 hover:text-white"
+              )}
+            >
+              USD
+            </button>
+            <button
+              type="button"
+              disabled={!solPriceUsd}
+              onClick={() => handleUnitSwitch("sol")}
+              title={
+                solPriceUsd
+                  ? `SOL ≈ ${formatUsd(solPriceUsd)} via CoinGecko`
+                  : "Loading live SOL price..."
+              }
+              className={cn(
+                "rounded-md px-2 py-1 transition-colors border disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed",
+                unit === "sol"
+                  ? "bg-mint/20 text-mint border-mint/40 font-semibold"
+                  : "border-transparent text-fg-2 hover:text-white"
+              )}
+            >
+              SOL
+            </button>
           </div>
         </div>
 
+        {unit === "sol" && equivLabel && (
+          <div className="sm:hidden px-3.5 pb-2 -mt-1 font-mono text-[10.5px] text-fg-3 num">
+            {equivLabel} {solPriceUsd ? `(@ ${formatUsd(solPriceUsd)}/SOL)` : ""}
+          </div>
+        )}
+
         <div className="grid grid-cols-5 border-t border-white/[0.08] divide-x divide-white/[0.08] bg-white/[0.015]">
-          {USD_PRESETS.map((preset) => (
+          {presets.map((preset) => (
             <button
               key={preset.value}
               type="button"
-              onClick={() => onSizeUsdChange(preset.value)}
+              onClick={() => handlePresetClick(preset.value)}
               className={cn(
-                "py-2 font-mono text-xs font-medium transition-colors cursor-pointer num",
-                sizeUsd === preset.value
+                "py-2 font-mono text-[11px] sm:text-xs font-medium transition-colors cursor-pointer num",
+                activeValue === preset.value
                   ? "bg-white/[0.08] text-white font-semibold"
                   : "text-fg-2 hover:text-white hover:bg-white/[0.04]"
               )}
