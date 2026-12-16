@@ -219,14 +219,14 @@ export function InteractiveArbiterDiagram() {
         <div className="rounded-xl border border-white/[0.08] bg-[#08090B] p-4 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
             {/* Step 1: Agent Intent */}
-            <div className="rounded-lg border border-white/[0.09] bg-[#101319] p-3 space-y-1.5">
-              <div className="flex items-center justify-between">
+            <div className="min-w-0 rounded-lg border border-white/[0.09] bg-[#111318] p-3 space-y-1.5">
+              <div className="flex items-center justify-between gap-1">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-fg-3">
                   1 · AI Agent
                 </span>
-                <Bot className="size-3.5 text-fg-2" />
+                <Bot className="size-3.5 text-fg-2 shrink-0" />
               </div>
-              <div className="font-mono text-xs font-semibold text-white">
+              <div className="font-mono text-xs font-semibold text-white break-words">
                 BUY $25,000
               </div>
               <p className="text-[11px] text-fg-2 leading-snug">
@@ -237,25 +237,25 @@ export function InteractiveArbiterDiagram() {
             {/* Step 2: Gate */}
             <div
               className={cn(
-                "rounded-lg border p-3 space-y-1.5 transition-colors",
+                "min-w-0 rounded-lg border p-3 space-y-1.5 transition-colors",
                 isProtected
                   ? "border-emerald-400/40 bg-emerald-500/[0.08]"
                   : "border-dashed border-rose-400/40 bg-rose-500/[0.06]"
               )}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-1">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-fg-3">
                   2 · Pre-Trade Gate
                 </span>
                 {isProtected ? (
-                  <ShieldCheck className="size-3.5 text-emerald-300" />
+                  <ShieldCheck className="size-3.5 text-emerald-300 shrink-0" />
                 ) : (
-                  <ShieldAlert className="size-3.5 text-rose-300" />
+                  <ShieldAlert className="size-3.5 text-rose-300 shrink-0" />
                 )}
               </div>
               <div
                 className={cn(
-                  "font-mono text-xs font-semibold",
+                  "font-mono text-xs font-semibold break-words",
                   isProtected ? "text-emerald-300" : "text-rose-300"
                 )}
               >
@@ -271,25 +271,25 @@ export function InteractiveArbiterDiagram() {
             {/* Step 3: Outcome */}
             <div
               className={cn(
-                "rounded-lg border p-3 space-y-1.5 transition-colors",
+                "min-w-0 rounded-lg border p-3 space-y-1.5 transition-colors",
                 isProtected
                   ? "border-sky-400/35 bg-sky-500/[0.07]"
                   : "border-rose-400/40 bg-rose-500/[0.08]"
               )}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-1">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-fg-3">
                   3 · Outcome
                 </span>
                 {isProtected ? (
-                  <Database className="size-3.5 text-sky-300" />
+                  <Database className="size-3.5 text-sky-300 shrink-0" />
                 ) : (
-                  <X className="size-3.5 text-rose-300" />
+                  <X className="size-3.5 text-rose-300 shrink-0" />
                 )}
               </div>
               <div
                 className={cn(
-                  "font-mono text-xs font-semibold",
+                  "font-mono text-xs font-semibold break-words",
                   isProtected ? "text-sky-300" : "text-rose-300"
                 )}
               >

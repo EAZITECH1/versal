@@ -19,6 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isStandalone =
     pathname === "/" ||
+    pathname.startsWith("/how-it-works") ||
     pathname.startsWith("/verify") ||
     pathname.startsWith("/auth");
 
