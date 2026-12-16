@@ -969,46 +969,103 @@ export function evaluateRules(input: EvaluateInput): {
     });
   }
 
-  // Compute GMGN-inspired 0-100 composite safety score (Contract 45% + Holders 35% + Price/Flow 20%)
+  // Compute GMGN-inspired 0-100 continuous composite safety score
+  // (Contract & Liquidity 45% + Holders 35% + Price & Flow 20%) directly from live CoinGecko metrics.
   const byId = new Map(rules.map((r) => [r.id, r]));
+  const gtScore = security?.gtScore ?? null;
+
   let contractScore = 100;
-  if (byId.get("R1")?.status === "fail") contractScore -= 50;
-  if (isHoneypot === true) contractScore = 0;
-  else if (byId.get("R5")?.status === "fail") contractScore -= 35;
-  if (byId.get("R4")?.status === "warn") contractScore -= 18;
-  if (byId.get("R2")?.status === "fail") contractScore -= 24;
-  else if (byId.get("R2")?.status === "warn") contractScore -= 8;
-  if (byId.get("R3")?.status === "fail") contractScore -= 22;
-  else if (byId.get("R3")?.status === "warn") contractScore -= 8;
-  if (byId.get("R6")?.status === "warn") contractScore -= 8;
-  if (byId.get("R12")?.status === "fail") contractScore -= 28;
-  else if (byId.get("R12")?.status === "warn") contractScore -= 12;
-  contractScore = Math.max(0, Math.min(100, contractScore));
+  if (isHoneypot === true) {
+    contractScore = 0;
+  } else {
+    if (byId.get("R1")?.status === "fail") contractScore -= 55;
+    if (byId.get("R5")?.status === "fail") contractScore -= 40;
+    if (byId.get("R4")?.status === "warn") contractScore -= 18;
+    if (gtScore !== null && gtScore < 100) {
+      contractScore -= (100 - Math.max(0, gtScore)) * 0.22;
+    }
+    // Continuous liquidity depth factor
+    if (evaluatedLiquidityUsd < 5_000_000) {
+      if (evaluatedLiquidityUsd >= 1_000_000) {
+        contractScore -= ((5_000_000 - evaluatedLiquidityUsd) / 4_000_000) * 4;
+      } else if (evaluatedLiquidityUsd >= 250_000) {
+        contractScore -= 4 + ((1_000_000 - evaluatedLiquidityUsd) / 750_000) * 6;
+      } else if (evaluatedLiquidityUsd >= 50_000) {
+        contractScore -= 10 + ((250_000 - evaluatedLiquidityUsd) / 200_000) * 8;
+      } else {
+        contractScore -= 18 + ((50_000 - Math.max(0, evaluatedLiquidityUsd)) / 50_000) * 18;
+      }
+    }
+    // Continuous slippage factor
+    if (estSlippagePct === null) {
+      contractScore -= 25;
+    } else if (estSlippagePct > 0) {
+      contractScore -= Math.min(35, estSlippagePct * 4.5);
+    }
+    // Continuous pool age factor (< 7 days)
+    if (ageHours !== null && ageHours < 168) {
+      contractScore -= ((168 - Math.max(0, ageHours)) / 168) * 12;
+    }
+    // Active LP drain factor
+    if (liquidityFlow && reserveUsd > 0 && liquidityFlow.netFlow24hUsd < 0) {
+      const drainPct = (liquidityFlow.removes24hUsd / reserveUsd) * 100;
+      if (drainPct > 2) contractScore -= Math.min(35, drainPct * 1.1);
+    }
+  }
+  contractScore = Math.round(Math.max(0, Math.min(100, contractScore)));
 
   let holdersScore = 100;
-  if (isShellToken) holdersScore -= 55;
-  else {
+  if (isShellToken) {
+    holdersScore -= 60;
+  } else {
     if (lpAdjustedTop10Pct !== null) {
-      if (lpAdjustedTop10Pct > effectiveMaxTop10Pct) holdersScore -= 22;
-      else if (!isEstablishedOrRwa && lpAdjustedTop10Pct > 30) holdersScore -= 10;
+      if (isEstablishedOrRwa) {
+        if (lpAdjustedTop10Pct > 25) {
+          holdersScore -= Math.min(28, (lpAdjustedTop10Pct - 25) * 0.28);
+        }
+      } else if (lpAdjustedTop10Pct > 15) {
+        holdersScore -= Math.min(50, (lpAdjustedTop10Pct - 15) * 0.65);
+      }
     }
-    if (isLowHolders) holdersScore -= 12;
-    if (devTooHigh) holdersScore -= 16;
+    if (holdersCount !== null && holdersCount > 0) {
+      if (holdersCount < 200) holdersScore -= 22;
+      else if (holdersCount < 1_000) holdersScore -= 12;
+      else if (holdersCount < 10_000) holdersScore -= 6;
+      else if (holdersCount < 100_000) holdersScore -= 2;
+    }
+    if (devHoldingPct !== null && devHoldingPct > 0) {
+      holdersScore -= Math.min(25, devHoldingPct * 2.2);
+    }
   }
-  if (byId.get("R11")?.status === "warn") holdersScore -= 12;
-  if (byId.get("R13")?.status === "warn") holdersScore -= 14;
-  holdersScore = Math.max(0, Math.min(100, holdersScore));
+  if (holdersTrend && holdersTrend.changePct < 0) {
+    holdersScore -= Math.min(18, Math.abs(holdersTrend.changePct) * 0.9);
+  }
+  if (smartMoney?.exitedPct !== null && smartMoney?.exitedPct !== undefined) {
+    if (assetTier === "long-tail" && smartMoney.exitedPct > 40) {
+      holdersScore -= Math.min(18, (smartMoney.exitedPct - 40) * 0.35);
+    } else if (isEstablishedOrRwa && smartMoney.exitedPct > 60) {
+      holdersScore -= Math.min(4, (smartMoney.exitedPct - 60) * 0.1);
+    }
+  }
+  holdersScore = Math.round(Math.max(0, Math.min(100, holdersScore)));
 
   let priceScore = 100;
   if (priceStructure?.drawdown24hPct !== null && priceStructure) {
-    if (priceStructure.drawdown24hPct > 60) priceScore -= 28;
-    else if (priceStructure.drawdown24hPct > 35) priceScore -= 12;
+    priceScore -= Math.min(35, priceStructure.drawdown24hPct * 0.55);
   }
-  if (isDumpCandle) priceScore -= 18;
-  if (isVolCollapse) priceScore -= 18;
-  if (washFlag) priceScore -= 14;
-  if (riskMemories.length > 0) priceScore -= 22;
-  priceScore = Math.max(0, Math.min(100, priceScore));
+  if (priceStructure?.worstCandlePct !== null && priceStructure && priceStructure.worstCandlePct < -5) {
+    priceScore -= Math.min(25, Math.abs(priceStructure.worstCandlePct + 5) * 0.65);
+  }
+  if (priceStructure?.volumeCollapseRatio !== null && priceStructure && priceStructure.volumeCollapseRatio < 0.5) {
+    priceScore -= Math.min(22, (0.5 - priceStructure.volumeCollapseRatio) * 55);
+  }
+  if (totalTx >= 20) {
+    const flowSkew = Math.abs(buyPct - 50);
+    if (flowSkew > 15) priceScore -= Math.min(14, (flowSkew - 15) * 0.4);
+  }
+  if (washFlag) priceScore -= 15;
+  if (riskMemories.length > 0) priceScore -= Math.min(35, riskMemories.length * 18);
+  priceScore = Math.round(Math.max(0, Math.min(100, priceScore)));
 
   let compositeTotal = Math.round(contractScore * 0.45 + holdersScore * 0.35 + priceScore * 0.2);
 
@@ -1035,10 +1092,14 @@ export function evaluateRules(input: EvaluateInput): {
     verdict = verdict === "APPROVE" ? "CAUTION" : "VETO";
   }
 
-  // Keep composite score aligned with hard stops
-  if (isHoneypot === true) compositeTotal = 0;
-  else if (verdict === "VETO") compositeTotal = Math.min(compositeTotal, 39);
-  else if (verdict === "CAUTION") compositeTotal = Math.min(compositeTotal, 79);
+  // Proportional score alignment with hard stops (preserves per-token spread instead of flattening to 79/39)
+  if (isHoneypot === true) {
+    compositeTotal = 0;
+  } else if (verdict === "VETO") {
+    compositeTotal = Math.max(5, Math.min(44, Math.round(compositeTotal * 0.48) - fails.length * 4));
+  } else if (verdict === "CAUTION" && compositeTotal >= 80) {
+    compositeTotal = Math.max(52, Math.min(78, Math.round(compositeTotal * 0.84) - warns.length * 2));
+  }
 
   const safetyScore: SafetyScoreBreakdown = {
     total: compositeTotal,
