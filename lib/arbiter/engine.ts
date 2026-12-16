@@ -23,6 +23,7 @@ import {
   searchSolanaPools,
   type HolderRow,
   type HoldersTrend,
+  type OhlcvBar,
   type PoolLiquidityFlow,
   type PoolSnapshot,
   type TokenSecurity,
@@ -44,12 +45,15 @@ import { formatUsd, shortAddress } from "@/lib/utils";
 import {
   DEFAULT_MANDATE,
   type ApiTrace,
+  type AssetTier,
   type Mandate,
   type MarketSnapshot,
   type MemoryCitation,
+  type PriceStructureMetrics,
   type Receipt,
   type ResolvedToken,
   type RuleResult,
+  type SafetyScoreBreakdown,
   type SourceRef,
   type TradeIntent,
   type Verdict,
@@ -69,16 +73,121 @@ const LP_LABEL_KEYWORDS = [
   "111111111111",
 ];
 
-function isLpOrBurnAddress(
+const PROTOCOL_VAULT_KEYWORDS = [
+  "treasury",
+  "dao",
+  "staking",
+  "stake",
+  "foundation",
+  "vesting",
+  "escrow",
+  "binance",
+  "coinbase",
+  "okx",
+  "bybit",
+  "kraken",
+  "upbit",
+  "kucoin",
+  "gate",
+  "mexc",
+  "jupiter",
+  "jup",
+  "wormhole",
+  "bridge",
+  "custody",
+  "reserve",
+  "multisig",
+  "timelock",
+  "lock",
+];
+
+function isExcludedHolderAddress(
   address: string,
   label: string | null,
-  knownPoolAddresses: Set<string>
+  knownPoolAddresses: Set<string>,
+  includeProtocolVaults: boolean
 ): boolean {
   if (knownPoolAddresses.has(address)) return true;
   if (address === "11111111111111111111111111111111") return true;
   if (!label) return false;
   const low = label.toLowerCase();
-  return LP_LABEL_KEYWORDS.some((kw) => low.includes(kw));
+  if (LP_LABEL_KEYWORDS.some((kw) => low.includes(kw))) return true;
+  if (includeProtocolVaults && PROTOCOL_VAULT_KEYWORDS.some((kw) => low.includes(kw))) {
+    return true;
+  }
+  return false;
+}
+
+function classifyAssetTier(params: {
+  isRwa: boolean;
+  coingeckoCoinId: string | null;
+  totalLiquidityUsd: number;
+  reserveUsd: number;
+  marketCapUsd: number | null;
+  fdvUsd: number | null;
+  holdersCount: number | null;
+  gtScore: number | null;
+  ageHours: number | null;
+  isHoneypot: boolean | null;
+}): { tier: AssetTier; label: string } {
+  if (params.isRwa) {
+    return { tier: "rwa", label: "Tokenized RWA" };
+  }
+  const valuation = params.marketCapUsd ?? params.fdvUsd ?? 0;
+  const matureEnough =
+    params.ageHours === null || params.ageHours >= 720 || params.totalLiquidityUsd >= 2_500_000;
+  const deepLiquidity =
+    params.totalLiquidityUsd >= 1_000_000 ||
+    (params.reserveUsd >= 500_000 && valuation >= 50_000_000);
+  const broadBase =
+    (params.holdersCount !== null && params.holdersCount >= 10_000) ||
+    (params.gtScore !== null && params.gtScore >= 70);
+
+  if (
+    params.coingeckoCoinId &&
+    params.isHoneypot !== true &&
+    matureEnough &&
+    deepLiquidity &&
+    broadBase
+  ) {
+    return { tier: "established", label: "Established Utility" };
+  }
+  return { tier: "long-tail", label: "Long-Tail / Memecoin" };
+}
+
+function computePriceStructure(bars: OhlcvBar[] | null | undefined): PriceStructureMetrics | null {
+  if (!bars || bars.length < 4) return null;
+  const recent24 = bars.slice(-24);
+  let maxHigh = 0;
+  let worstCandle: number | null = null;
+  for (const b of recent24) {
+    if (b.h > maxHigh) maxHigh = b.h;
+    if (b.o > 0) {
+      const pct = ((b.c - b.o) / b.o) * 100;
+      if (worstCandle === null || pct < worstCandle) worstCandle = pct;
+    }
+  }
+  const lastClose = recent24[recent24.length - 1]?.c ?? 0;
+  const drawdown24hPct =
+    maxHigh > 0 && lastClose > 0 ? +Math.max(0, (1 - lastClose / maxHigh) * 100).toFixed(1) : null;
+
+  let volumeCollapseRatio: number | null = null;
+  if (bars.length >= 24) {
+    const recent12 = bars.slice(-12);
+    const prev12 = bars.slice(-24, -12);
+    const avgRecent = recent12.reduce((s, b) => s + b.v, 0) / recent12.length;
+    const avgPrev = prev12.reduce((s, b) => s + b.v, 0) / prev12.length;
+    if (avgPrev > 0) {
+      volumeCollapseRatio = +(avgRecent / avgPrev).toFixed(2);
+    }
+  }
+
+  return {
+    candlesCount: bars.length,
+    drawdown24hPct,
+    worstCandlePct: worstCandle !== null ? +worstCandle.toFixed(1) : null,
+    volumeCollapseRatio,
+  };
 }
 
 export interface TokenResolution {
@@ -278,6 +387,7 @@ export interface EvaluateInput {
   wallet: WalletSnapshot | null;
   liquidityFlow?: PoolLiquidityFlow | null;
   holdersTrend?: HoldersTrend | null;
+  ohlcvBars?: OhlcvBar[] | null;
   memories: MemoryCitation[];
   sources: {
     token: SourceRef[];
@@ -288,18 +398,22 @@ export interface EvaluateInput {
     wallet: SourceRef[];
     liquidityEvents?: SourceRef[];
     holdersChart?: SourceRef[];
+    ohlcv?: SourceRef[];
   };
 }
 
 /**
- * Pure deterministic policy evaluation (R1–R13).
- * Returns rule results, computed snapshot, verdict, and plain deterministic reasons.
+ * Pure deterministic policy evaluation (R1–R13) with 3-tier asset awareness
+ * (RWA / Established Utility / Long-Tail & Memecoin) and GMGN-inspired
+ * CoinGecko Pro due-diligence checks + 0-100 composite safety score.
  */
 export function evaluateRules(input: EvaluateInput): {
   rules: RuleResult[];
   snapshot: MarketSnapshot;
   verdict: Verdict;
   reasons: string[];
+  assetTier: AssetTier;
+  assetTierLabel: string;
 } {
   const {
     intent,
@@ -315,6 +429,7 @@ export function evaluateRules(input: EvaluateInput): {
     wallet,
     liquidityFlow,
     holdersTrend,
+    ohlcvBars,
     memories,
     sources,
   } = input;
@@ -324,6 +439,11 @@ export function evaluateRules(input: EvaluateInput): {
   const totalLiquidityUsd =
     allPools.reduce((s, p) => s + p.reserveUsd, 0) || tokenSnap?.totalReserveUsd || reserveUsd;
   const volume24hUsd = bestPool?.volume24hUsd ?? tokenSnap?.volume24hUsd ?? 0;
+  const marketCapUsd = tokenSnap?.marketCapUsd ?? bestPool?.marketCapUsd ?? null;
+  const fdvUsd = tokenSnap?.fdvUsd ?? bestPool?.fdvUsd ?? null;
+  const holdersCount = security?.holdersCount ?? null;
+  const ageHours =
+    bestPool?.createdAt ? +((Date.now() - new Date(bestPool.createdAt).getTime()) / 3_600_000).toFixed(1) : null;
 
   // Constant-product slippage estimate: Δp ≈ Δx / (R + Δx)
   const estSlippagePct =
@@ -335,7 +455,22 @@ export function evaluateRules(input: EvaluateInput): {
   const isHoneypot = security?.isHoneypot ?? null;
   const devHoldingPct = security?.developerHoldingPct ?? null;
 
-  // LP-adjusted top-10 holder concentration
+  // Auto-classify asset tier strictly from live CoinGecko signals (zero hardcoded allowlists)
+  const { tier: assetTier, label: assetTierLabel } = classifyAssetTier({
+    isRwa: resolved.isRwa,
+    coingeckoCoinId: resolved.coingeckoCoinId,
+    totalLiquidityUsd,
+    reserveUsd,
+    marketCapUsd,
+    fdvUsd,
+    holdersCount,
+    gtScore: security?.gtScore ?? null,
+    ageHours,
+    isHoneypot,
+  });
+  const isEstablishedOrRwa = assetTier === "established" || assetTier === "rwa";
+
+  // LP-adjusted top-10 holder concentration (also excludes DAO/CEX/protocol vaults on established assets)
   const knownPools = new Set(allPools.map((p) => p.address));
   if (bestPool) knownPools.add(bestPool.address);
 
@@ -346,17 +481,17 @@ export function evaluateRules(input: EvaluateInput): {
   if (topHolders && topHolders.length > 0) {
     rawTop10Pct = +topHolders.slice(0, 10).reduce((s, h) => s + h.percentage, 0).toFixed(2);
     const nonLp = topHolders.filter((h) => {
-      const lp = isLpOrBurnAddress(h.address, h.label, knownPools);
-      if (lp) excludedLpHolders++;
-      return !lp;
+      const excluded = isExcludedHolderAddress(h.address, h.label, knownPools, isEstablishedOrRwa);
+      if (excluded) excludedLpHolders++;
+      return !excluded;
     });
     lpAdjustedTop10Pct = +nonLp.slice(0, 10).reduce((s, h) => s + h.percentage, 0).toFixed(2);
   } else if (rpcAudit && rpcAudit.largestAccounts.length > 0) {
     rawTop10Pct = +rpcAudit.largestAccounts.slice(0, 10).reduce((s, h) => s + h.percentage, 0).toFixed(2);
     const nonLp = rpcAudit.largestAccounts.filter((h) => {
-      const lp = knownPools.has(h.address);
-      if (lp) excludedLpHolders++;
-      return !lp;
+      const excluded = knownPools.has(h.address);
+      if (excluded) excludedLpHolders++;
+      return !excluded;
     });
     lpAdjustedTop10Pct = +nonLp.slice(0, 10).reduce((s, h) => s + h.percentage, 0).toFixed(2);
   } else if (rawTop10Pct !== null) {
@@ -384,6 +519,9 @@ export function evaluateRules(input: EvaluateInput): {
     };
   }
 
+  // GMGN Step 5 price structure from live CoinGecko 48h OHLCV
+  const priceStructure = computePriceStructure(ohlcvBars);
+
   const rules: RuleResult[] = [];
 
   // R1: Token Identity & Copycat Check
@@ -405,30 +543,47 @@ export function evaluateRules(input: EvaluateInput): {
       id: "R1",
       name: "Canonical Mint Check",
       status: "pass",
-      observed: `${resolved.symbol} (${shortAddress(resolved.mint)})`,
+      observed: `${resolved.symbol} · ${assetTierLabel}`,
       threshold: "No higher-liquidity lookalike conflict",
       detail: resolved.isRwa
         ? `Resolved as ${resolved.rwaLabel || "Tokenized RWA"} on Solana.`
-        : `Resolved ${resolved.symbol} cleanly (${resolved.lookalikes.length} smaller lookalike(s) ignored).`,
+        : `Resolved ${resolved.symbol} cleanly as ${assetTierLabel} (${resolved.lookalikes.length} smaller lookalike(s) ignored).`,
       sources: sources.token,
     });
   }
 
-  // R2: Pool Liquidity
+  // R2: Pool Liquidity Depth (multi-pool aware + configurable mandate minimum)
+  const evaluatedLiquidityUsd = isEstablishedOrRwa ? totalLiquidityUsd : reserveUsd;
+  const multiPoolMitigated =
+    !isEstablishedOrRwa &&
+    reserveUsd < mandate.minLiquidityUsd &&
+    totalLiquidityUsd >= mandate.minLiquidityUsd &&
+    volume24hUsd >= reserveUsd * 10;
+
+  const r2Status =
+    evaluatedLiquidityUsd < mandate.minLiquidityUsd
+      ? multiPoolMitigated
+        ? "warn"
+        : "fail"
+      : evaluatedLiquidityUsd < mandate.warnLiquidityUsd
+      ? "warn"
+      : "pass";
+
   rules.push({
     id: "R2",
     name: "Pool Liquidity Depth",
-    status:
-      reserveUsd < mandate.minLiquidityUsd
-        ? "fail"
-        : reserveUsd < mandate.warnLiquidityUsd
-        ? "warn"
-        : "pass",
-    observed: formatUsd(reserveUsd, { compact: true }),
-    threshold: `>= ${formatUsd(mandate.minLiquidityUsd, { compact: true })} (warn < ${formatUsd(mandate.warnLiquidityUsd, { compact: true })})`,
+    status: r2Status,
+    observed: isEstablishedOrRwa
+      ? `${formatUsd(totalLiquidityUsd, { compact: true })} total`
+      : formatUsd(reserveUsd, { compact: true }),
+    threshold: `>= ${formatUsd(mandate.minLiquidityUsd, { compact: true })} mandate min (warn < ${formatUsd(mandate.warnLiquidityUsd, { compact: true })})`,
     detail:
-      reserveUsd < mandate.minLiquidityUsd
-        ? `Primary pool liquidity (${formatUsd(reserveUsd, { compact: true })}) is below hard minimum.`
+      r2Status === "fail"
+        ? `Primary pool liquidity (${formatUsd(reserveUsd, { compact: true })}) is below this agent's configurable mandate minimum (${formatUsd(mandate.minLiquidityUsd, { compact: true })}).`
+        : multiPoolMitigated
+        ? `Primary pool holds ${formatUsd(reserveUsd, { compact: true })}, but ${formatUsd(totalLiquidityUsd, { compact: true })} is active across ${allPools.length} pools with ${formatUsd(volume24hUsd, { compact: true })} 24h volume.`
+        : isEstablishedOrRwa
+        ? `Multi-pool liquidity is ${formatUsd(totalLiquidityUsd, { compact: true })} across ${allPools.length} pool(s) (primary ${bestPool?.dex || "Solana DEX"}: ${formatUsd(reserveUsd, { compact: true })}).`
         : `Primary pool (${bestPool?.dex || "Solana DEX"}) holds ${formatUsd(reserveUsd, { compact: true })} across ${allPools.length} pool(s).`,
     sources: sources.pool,
   });
@@ -527,8 +682,6 @@ export function evaluateRules(input: EvaluateInput): {
   }
 
   // R6: Pool Age
-  const ageHours =
-    bestPool?.createdAt ? +((Date.now() - new Date(bestPool.createdAt).getTime()) / 3_600_000).toFixed(1) : null;
   rules.push({
     id: "R6",
     name: "Pool Age",
@@ -544,46 +697,117 @@ export function evaluateRules(input: EvaluateInput): {
     sources: sources.pool,
   });
 
-  // R7: LP-Adjusted Top-10 Holder Concentration
-  const holderStatus =
-    lpAdjustedTop10Pct === null
-      ? "skip"
-      : lpAdjustedTop10Pct > mandate.maxTop10HolderPct || (devHoldingPct !== null && devHoldingPct > 10)
-      ? "warn"
-      : "pass";
+  // R7: Holder Structure & Shell-Token Guard (GMGN-upgraded + tier-aware)
+  const effectiveValuationUsd = marketCapUsd ?? fdvUsd ?? 0;
+  const isShellToken =
+    assetTier === "long-tail" &&
+    effectiveValuationUsd >= 1_000_000 &&
+    holdersCount !== null &&
+    holdersCount > 0 &&
+    holdersCount < 100;
+  const isLowHolders =
+    assetTier === "long-tail" &&
+    holdersCount !== null &&
+    holdersCount > 0 &&
+    holdersCount < 200;
+  const effectiveMaxTop10Pct = isEstablishedOrRwa
+    ? Math.max(mandate.maxTop10HolderPct, 65)
+    : mandate.maxTop10HolderPct;
+  const devThresholdPct = assetTier === "long-tail" ? 5 : 15;
+  const devTooHigh = devHoldingPct !== null && devHoldingPct > devThresholdPct;
+
+  const holderStatus = isShellToken
+    ? "fail"
+    : lpAdjustedTop10Pct === null && holdersCount === null
+    ? "skip"
+    : isLowHolders ||
+      (lpAdjustedTop10Pct !== null && lpAdjustedTop10Pct > effectiveMaxTop10Pct) ||
+      devTooHigh
+    ? "warn"
+    : "pass";
+
   rules.push({
     id: "R7",
-    name: "LP-Adjusted Top-10 Holders",
+    name: "Holder Structure & Shell Guard",
     status: holderStatus,
-    observed:
-      lpAdjustedTop10Pct !== null
-        ? `${lpAdjustedTop10Pct}%${excludedLpHolders > 0 ? ` (${excludedLpHolders} LP excluded)` : ""}`
-        : "Unavailable",
-    threshold: `<= ${mandate.maxTop10HolderPct}%`,
-    detail:
-      lpAdjustedTop10Pct !== null
-        ? `Non-LP top-10 concentration is ${lpAdjustedTop10Pct}%${rawTop10Pct !== null && excludedLpHolders > 0 ? ` (raw ${rawTop10Pct}% before excluding ${excludedLpHolders} LP/burn account(s))` : ""}${devHoldingPct !== null ? `; dev holds ${devHoldingPct}%` : ""}.`
-        : "Top holder breakdown unavailable.",
+    observed: isShellToken
+      ? `${holdersCount} holders / ${formatUsd(effectiveValuationUsd, { compact: true })} cap`
+      : lpAdjustedTop10Pct !== null
+      ? `${lpAdjustedTop10Pct}% top-10${holdersCount ? ` · ${holdersCount.toLocaleString()} holders` : ""}`
+      : holdersCount !== null
+      ? `${holdersCount.toLocaleString()} holders`
+      : "Unavailable",
+    threshold: isEstablishedOrRwa
+      ? `<= ${effectiveMaxTop10Pct}% (LP/vault excl.)`
+      : `<= ${effectiveMaxTop10Pct}% · >= 200 holders · dev <= 5%`,
+    detail: isShellToken
+      ? `Shell token detected: ${formatUsd(effectiveValuationUsd, { compact: true })} valuation supported by only ${holdersCount} holder wallets (< 100 hard floor).`
+      : isLowHolders
+      ? `Thin holder distribution (${holdersCount} unique holders < 200 minimum for long-tail tokens).`
+      : lpAdjustedTop10Pct !== null
+      ? `Adjusted top-10 concentration is ${lpAdjustedTop10Pct}%${rawTop10Pct !== null && excludedLpHolders > 0 ? ` (raw ${rawTop10Pct}% before excluding ${excludedLpHolders} LP/vault account(s))` : ""}${devHoldingPct !== null ? `; dev holds ${devHoldingPct}%` : ""}.`
+      : "Top holder breakdown unavailable.",
     sources: sources.holders.length > 0 ? sources.holders : sources.security,
   });
 
-  // R8: Volume / Liquidity Sanity
+  // R8: Volume, Wash-Trade & Price Structure (GMGN holder-aware wash + OHLCV dump/collapse)
   const volRatio = reserveUsd > 0 ? +(volume24hUsd / reserveUsd).toFixed(2) : 0;
   const totalTx = (bestPool?.txns24h.buys || 0) + (bestPool?.txns24h.sells || 0);
   const buyPct = totalTx > 0 ? (bestPool!.txns24h.buys / totalTx) * 100 : 50;
+
+  // GMGN rule: high vol/liq on a small pool with >=150 holders is a real breakout, not wash trading.
+  const rawHighVolRatio = reserveUsd > 0 && reserveUsd < 500_000 && volRatio > 25;
   const washFlag =
-    (reserveUsd > 0 && reserveUsd < 500_000 && volRatio > 25) ||
+    (rawHighVolRatio && (holdersCount === null || holdersCount < 150)) ||
     (totalTx > 100 && (buyPct > 95 || buyPct < 5));
+
+  const isVolCollapse =
+    assetTier === "long-tail" &&
+    priceStructure?.volumeCollapseRatio !== null &&
+    priceStructure !== null &&
+    priceStructure.volumeCollapseRatio < 0.2;
+  const isDumpCandle =
+    priceStructure?.worstCandlePct !== null &&
+    priceStructure !== null &&
+    priceStructure.worstCandlePct < (assetTier === "long-tail" ? -35 : -40);
+  const isSevereDrawdown =
+    priceStructure?.drawdown24hPct !== null &&
+    priceStructure !== null &&
+    priceStructure.drawdown24hPct > (assetTier === "long-tail" ? 60 : 50);
+
+  const r8Warn = washFlag || isVolCollapse || isDumpCandle || isSevereDrawdown;
+  const r8Reasons: string[] = [];
+  if (washFlag) {
+    r8Reasons.push(
+      `Wash/one-sided flow (${volRatio}x vol/liq, ${Math.round(buyPct)}% buys${holdersCount ? `, ${holdersCount} holders` : ""})`
+    );
+  }
+  if (isVolCollapse && priceStructure?.volumeCollapseRatio !== null) {
+    r8Reasons.push(
+      `Volume collapsed to ${Math.round(priceStructure.volumeCollapseRatio * 100)}% of prior 12h baseline`
+    );
+  }
+  if (isDumpCandle && priceStructure?.worstCandlePct !== null) {
+    r8Reasons.push(`Single-hour crash candle of ${priceStructure.worstCandlePct}%`);
+  }
+  if (isSevereDrawdown && priceStructure?.drawdown24hPct !== null) {
+    r8Reasons.push(`Severe -${priceStructure.drawdown24hPct}% drawdown from 24h peak`);
+  }
+
   rules.push({
     id: "R8",
-    name: "Volume / Flow Sanity",
-    status: !bestPool ? "skip" : washFlag ? "warn" : "pass",
-    observed: bestPool ? `${volRatio}x vol/liq · ${Math.round(buyPct)}% buys` : "No pool",
-    threshold: "No extreme wash ratio or >95% one-sided flow",
-    detail: washFlag
-      ? `Unusual trading pattern (${volRatio}x 24h volume/liquidity, ${Math.round(buyPct)}% buys across ${totalTx} txns).`
-      : `24h volume ${formatUsd(volume24hUsd, { compact: true })} across ${totalTx.toLocaleString()} transactions looks organic.`,
-    sources: sources.pool,
+    name: "Volume, Wash & Price Structure",
+    status: !bestPool ? "skip" : r8Warn ? "warn" : "pass",
+    observed: bestPool
+      ? `${volRatio}x vol/liq · ${Math.round(buyPct)}% buys${priceStructure?.drawdown24hPct !== null && priceStructure ? ` · -${priceStructure.drawdown24hPct}% DD` : ""}`
+      : "No pool",
+    threshold: "No wash flow, < 20% vol collapse, or crash dump",
+    detail: r8Warn
+      ? `${r8Reasons.join("; ")}.`
+      : rawHighVolRatio && holdersCount !== null && holdersCount >= 150
+      ? `High velocity (${volRatio}x vol/liq) backed by ${holdersCount.toLocaleString()} holders — organic breakout flow, no crash structure.`
+      : `24h volume ${formatUsd(volume24hUsd, { compact: true })} across ${totalTx.toLocaleString()} txns looks organic${priceStructure?.volumeCollapseRatio ? ` (12h vol ratio ${priceStructure.volumeCollapseRatio}x)` : ""}.`,
+    sources: [...sources.pool, ...(sources.ohlcv || [])],
   });
 
   // R9: Wallet Position Cap
@@ -648,17 +872,20 @@ export function evaluateRules(input: EvaluateInput): {
     ],
   });
 
-  // R11: Smart Money / Top Traders (CoinGecko Pro endpoint)
+  // R11: Smart Money / Top Traders (Tier-aware: arb rotation on blue-chips is advisory, not a rug warn)
   if (smartMoney && smartMoney.status !== "unavailable") {
+    const r11Warn = smartMoney.status === "exited" && assetTier === "long-tail";
     rules.push({
       id: "R11",
-      name: "Smart Money Flow",
-      status: smartMoney.status === "exited" ? "warn" : "pass",
+      name: isEstablishedOrRwa ? "Smart Money Flow (Tier-Aware)" : "Smart Money Flow",
+      status: r11Warn ? "warn" : "pass",
       observed: `${smartMoney.profitableTraders}/${smartMoney.topTradersCount} profitable · ${smartMoney.exitedPct}% exited`,
-      threshold: "< 80% top traders exited",
+      threshold: isEstablishedOrRwa ? "Advisory only (established asset)" : "< 80% top traders exited",
       detail:
-        smartMoney.status === "exited"
-          ? `${smartMoney.exitedPct}% of top traders have already exited their position.`
+        smartMoney.status === "exited" && isEstablishedOrRwa
+          ? `${assetTierLabel}: ${smartMoney.exitedPct}% of historical top-PnL traders hold 0 balance (normal arb/swing turnover on liquid blue-chips — advisory only).`
+          : smartMoney.status === "exited"
+          ? `${smartMoney.exitedPct}% of top traders on this long-tail token have already exited their position.`
           : `${smartMoney.profitableTraders} profitable top traders active (${smartMoney.status}).`,
       sources: sources.traders,
     });
@@ -742,6 +969,61 @@ export function evaluateRules(input: EvaluateInput): {
     });
   }
 
+  // Compute GMGN-inspired 0-100 composite safety score (Contract 45% + Holders 35% + Price/Flow 20%)
+  const byId = new Map(rules.map((r) => [r.id, r]));
+  let contractScore = 100;
+  if (byId.get("R1")?.status === "fail") contractScore -= 50;
+  if (isHoneypot === true) contractScore = 0;
+  else if (byId.get("R5")?.status === "fail") contractScore -= 35;
+  if (byId.get("R4")?.status === "warn") contractScore -= 18;
+  if (byId.get("R2")?.status === "fail") contractScore -= 24;
+  else if (byId.get("R2")?.status === "warn") contractScore -= 8;
+  if (byId.get("R3")?.status === "fail") contractScore -= 22;
+  else if (byId.get("R3")?.status === "warn") contractScore -= 8;
+  if (byId.get("R6")?.status === "warn") contractScore -= 8;
+  if (byId.get("R12")?.status === "fail") contractScore -= 28;
+  else if (byId.get("R12")?.status === "warn") contractScore -= 12;
+  contractScore = Math.max(0, Math.min(100, contractScore));
+
+  let holdersScore = 100;
+  if (isShellToken) holdersScore -= 55;
+  else {
+    if (lpAdjustedTop10Pct !== null) {
+      if (lpAdjustedTop10Pct > effectiveMaxTop10Pct) holdersScore -= 22;
+      else if (!isEstablishedOrRwa && lpAdjustedTop10Pct > 30) holdersScore -= 10;
+    }
+    if (isLowHolders) holdersScore -= 12;
+    if (devTooHigh) holdersScore -= 16;
+  }
+  if (byId.get("R11")?.status === "warn") holdersScore -= 12;
+  if (byId.get("R13")?.status === "warn") holdersScore -= 14;
+  holdersScore = Math.max(0, Math.min(100, holdersScore));
+
+  let priceScore = 100;
+  if (priceStructure?.drawdown24hPct !== null && priceStructure) {
+    if (priceStructure.drawdown24hPct > 60) priceScore -= 28;
+    else if (priceStructure.drawdown24hPct > 35) priceScore -= 12;
+  }
+  if (isDumpCandle) priceScore -= 18;
+  if (isVolCollapse) priceScore -= 18;
+  if (washFlag) priceScore -= 14;
+  if (riskMemories.length > 0) priceScore -= 22;
+  priceScore = Math.max(0, Math.min(100, priceScore));
+
+  let compositeTotal = Math.round(contractScore * 0.45 + holdersScore * 0.35 + priceScore * 0.2);
+
+  // Separate short-term Execution Advisory (GMGN principle: timing != structural safety)
+  let executionAdvisory: string | null = null;
+  if (bestPool) {
+    if (bestPool.priceChange1hPct <= -5) {
+      executionAdvisory = `Active 1h pullback (${bestPool.priceChange1hPct.toFixed(1)}%): consider splitting order size or using a limit entry rather than a single market swap.`;
+    } else if (bestPool.priceChange24hPct <= -10) {
+      executionAdvisory = `Elevated 24h volatility (${bestPool.priceChange24hPct.toFixed(1)}%): structural safety is evaluated separately from short-term momentum; consider scaling in.`;
+    } else if (totalTx >= 50 && buyPct < 35) {
+      executionAdvisory = `Short-term sell pressure (${Math.round(buyPct)}% buys across ${totalTx.toLocaleString()} txns): consider waiting for buy-side stabilization or lowering size.`;
+    }
+  }
+
   // Compute deterministic verdict
   const fails = rules.filter((r) => r.status === "fail");
   const warns = rules.filter((r) => r.status === "warn");
@@ -753,13 +1035,33 @@ export function evaluateRules(input: EvaluateInput): {
     verdict = verdict === "APPROVE" ? "CAUTION" : "VETO";
   }
 
+  // Keep composite score aligned with hard stops
+  if (isHoneypot === true) compositeTotal = 0;
+  else if (verdict === "VETO") compositeTotal = Math.min(compositeTotal, 39);
+  else if (verdict === "CAUTION") compositeTotal = Math.min(compositeTotal, 79);
+
+  const safetyScore: SafetyScoreBreakdown = {
+    total: compositeTotal,
+    contract: contractScore,
+    holders: holdersScore,
+    priceAction: priceScore,
+    label:
+      compositeTotal >= 80
+        ? "Buyable"
+        : compositeTotal >= 60
+        ? "Buyable with Conditions"
+        : compositeTotal >= 40
+        ? "Not Advised"
+        : "Do Not Buy",
+  };
+
   const reasons = [
     ...fails.map((r) => `${r.id} ${r.name}: ${r.detail}`),
     ...warns.map((r) => `${r.id} ${r.name}: ${r.detail}`),
   ];
   if (reasons.length === 0) {
     reasons.push(
-      `All active rules passed (${formatUsd(reserveUsd, { compact: true })} pool liquidity, ~${estSlippagePct ?? 0}% estimated slippage, authorities safe).`
+      `All active rules passed (${assetTierLabel}, ${formatUsd(evaluatedLiquidityUsd, { compact: true })} liquidity, ~${estSlippagePct ?? 0}% est. slippage, safety score ${safetyScore.total}/100).`
     );
   }
 
@@ -779,15 +1081,15 @@ export function evaluateRules(input: EvaluateInput): {
       : null,
     totalLiquidityUsd,
     poolCount: allPools.length,
-    fdvUsd: tokenSnap?.fdvUsd ?? bestPool?.fdvUsd ?? null,
-    marketCapUsd: tokenSnap?.marketCapUsd ?? bestPool?.marketCapUsd ?? null,
+    fdvUsd,
+    marketCapUsd,
     security: {
       gtScore: security?.gtScore ?? null,
       mintAuthority,
       freezeAuthority,
       isHoneypot,
       developerHoldingPct: devHoldingPct,
-      holdersCount: security?.holdersCount ?? null,
+      holdersCount,
       rawTop10Pct,
       lpAdjustedTop10Pct,
       excludedLpHolders,
@@ -801,9 +1103,13 @@ export function evaluateRules(input: EvaluateInput): {
     wallet: walletSnap,
     liquidityFlow: liquidityFlow ?? null,
     holdersTrend: holdersTrend ?? null,
+    assetTier,
+    safetyScore,
+    priceStructure,
+    executionAdvisory,
   };
 
-  return { rules, snapshot, verdict, reasons };
+  return { rules, snapshot, verdict, reasons, assetTier, assetTierLabel };
 }
 
 export interface RunArbiterParams {
@@ -900,6 +1206,7 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
     topTradersRes,
     liquidityEventsRes,
     holdersChartRes,
+    ohlcvRes,
     rpcAudit,
     walletRes,
     agentMems,
@@ -910,6 +1217,7 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
     getTopTraders(resolved.mint),
     lpEventPool ? getPoolLiquidityEvents(lpEventPool.address) : Promise.resolve(null),
     getTokenHoldersChart(resolved.mint, "7"),
+    bestPool ? getPoolOhlcv(bestPool.address, "hour", { limit: 48 }).catch(() => null) : Promise.resolve(null),
     // Call lightweight RPC mint check when CoinGecko didn't supply authorities or top_holders
     cgMode.tier !== "pro" || resolution.security?.freezeAuthority === null
       ? getMintAuditRpc(resolved.mint)
@@ -926,6 +1234,7 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
   if (topTradersRes) apiTraces.push(topTradersRes.trace);
   if (liquidityEventsRes) apiTraces.push(liquidityEventsRes.trace);
   if (holdersChartRes) apiTraces.push(holdersChartRes.trace);
+  if (ohlcvRes) apiTraces.push(ohlcvRes.trace);
   if (rpcAudit) apiTraces.push(rpcAudit.trace);
   if (walletRes) apiTraces.push(...walletRes.traces);
   if (newsRes.trace) apiTraces.push(newsRes.trace);
@@ -970,6 +1279,7 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
     wallet: walletRes,
     liquidityFlow: liquidityEventsRes?.value ?? null,
     holdersTrend: holdersChartRes?.value ?? null,
+    ohlcvBars: ohlcvRes?.value ?? null,
     memories: combinedMemories,
     sources: {
       token: resolution.sources.slice(0, 1),
@@ -980,14 +1290,21 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
       wallet: walletRes?.sources || [],
       liquidityEvents: liquidityEventsRes ? [liquidityEventsRes.source] : [],
       holdersChart: holdersChartRes ? [holdersChartRes.source] : [],
+      ohlcv: ohlcvRes ? [ohlcvRes.source] : [],
     },
   });
 
-  const fallbackExplanation = `${evaluated.verdict} on ${intent.side.toUpperCase()} ${formatUsd(intent.sizeUsd)} of ${resolved.symbol} (${formatUsd(evaluated.snapshot.priceUsd)}): ${evaluated.reasons.slice(0, 2).join(" ")}`;
+  const enrichedToken: ResolvedToken = {
+    ...resolved,
+    assetTier: evaluated.assetTier,
+    assetTierLabel: evaluated.assetTierLabel,
+  };
+
+  const fallbackExplanation = `${evaluated.verdict} on ${intent.side.toUpperCase()} ${formatUsd(intent.sizeUsd)} of ${resolved.symbol} (${evaluated.assetTierLabel}, ${formatUsd(evaluated.snapshot.priceUsd)}): ${evaluated.reasons.slice(0, 2).join(" ")}`;
 
   const llmText = await chat(
-    "You are Versal's Arbiter Narrator. Write a crisp 2-sentence plain-English explanation of the deterministic verdict. Use ONLY the exact numbers, rule statuses, and memories provided. Never contradict the verdict.",
-    `Verdict: ${evaluated.verdict}\nToken: ${resolved.symbol} (${resolved.mint})\nPrice: ${formatUsd(evaluated.snapshot.priceUsd)}\nPool Reserve: ${formatUsd(evaluated.snapshot.pool?.reserveUsd)}\nSlippage est: ${evaluated.snapshot.slippage.estimatedPct}%\nRules: ${evaluated.rules.map((r) => `${r.id}=${r.status}(${r.observed})`).join(", ")}\nReasons: ${evaluated.reasons.join(" | ")}`,
+    "You are Versal's Arbiter Narrator. Write a crisp 2-sentence plain-English explanation of the deterministic verdict. Use ONLY the exact numbers, asset tier, safety score, rule statuses, and memories provided. Never contradict the verdict.",
+    `Verdict: ${evaluated.verdict}\nAsset Tier: ${evaluated.assetTierLabel}\nSafety Score: ${evaluated.snapshot.safetyScore?.total ?? "N/A"}/100 (${evaluated.snapshot.safetyScore?.label ?? ""})\nToken: ${resolved.symbol} (${resolved.mint})\nPrice: ${formatUsd(evaluated.snapshot.priceUsd)}\nPool Reserve: ${formatUsd(evaluated.snapshot.pool?.reserveUsd)} (Total Liquidity: ${formatUsd(evaluated.snapshot.totalLiquidityUsd)})\nSlippage est: ${evaluated.snapshot.slippage.estimatedPct}%\nRules: ${evaluated.rules.map((r) => `${r.id}=${r.status}(${r.observed})`).join(", ")}\nReasons: ${evaluated.reasons.join(" | ")}`,
     { maxTokens: 160, temperature: 0.15, timeoutMs: 7000 }
   );
 
@@ -1001,7 +1318,7 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
         createdAt: new Date().toISOString(),
         solana: { slot: slotRes.slot, rpc: rpcLabel(), fetchedAt: slotRes.fetchedAt },
         intent,
-        token: resolved,
+        token: enrichedToken,
         snapshot: evaluated.snapshot,
         mandate,
         rules: evaluated.rules,
@@ -1021,7 +1338,7 @@ export async function runArbiterCheck(params: RunArbiterParams): Promise<Receipt
         createdAt: new Date().toISOString(),
         solana: { slot: slotRes.slot, rpc: rpcLabel(), fetchedAt: slotRes.fetchedAt },
         intent,
-        token: resolved,
+        token: enrichedToken,
         snapshot: evaluated.snapshot,
         mandate,
         rules: evaluated.rules,

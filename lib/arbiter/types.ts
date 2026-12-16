@@ -21,6 +21,22 @@ export interface ApiTrace {
 export type Verdict = "APPROVE" | "CAUTION" | "VETO";
 export type RuleStatus = "pass" | "warn" | "fail" | "skip";
 export type Side = "buy" | "sell";
+export type AssetTier = "rwa" | "established" | "long-tail";
+
+export interface SafetyScoreBreakdown {
+  total: number; // 0-100 composite
+  contract: number; // 0-100 (45% weight)
+  holders: number; // 0-100 (35% weight)
+  priceAction: number; // 0-100 (20% weight)
+  label: "Buyable" | "Buyable with Conditions" | "Not Advised" | "Do Not Buy";
+}
+
+export interface PriceStructureMetrics {
+  candlesCount: number;
+  drawdown24hPct: number | null;
+  worstCandlePct: number | null;
+  volumeCollapseRatio: number | null;
+}
 
 export interface Mandate {
   minLiquidityUsd: number; // below => VETO
@@ -36,8 +52,8 @@ export interface Mandate {
 }
 
 export const DEFAULT_MANDATE: Mandate = {
-  minLiquidityUsd: 50_000,
-  warnLiquidityUsd: 150_000,
+  minLiquidityUsd: 30_000,
+  warnLiquidityUsd: 100_000,
   warnSlippagePct: 2,
   maxSlippagePct: 5,
   minPoolAgeHours: 24,
@@ -66,6 +82,8 @@ export interface ResolvedToken {
   method: "mint" | "search";
   isRwa: boolean;
   rwaLabel?: string | null;
+  assetTier?: AssetTier;
+  assetTierLabel?: string;
   categories: string[];
   /** Other mints using the same ticker, ranked by liquidity. */
   lookalikes: Array<{ mint: string; symbol: string; name: string; liquidityUsd: number }>;
@@ -132,6 +150,10 @@ export interface MarketSnapshot {
     points: number;
     days: string;
   } | null;
+  assetTier?: AssetTier;
+  safetyScore?: SafetyScoreBreakdown | null;
+  priceStructure?: PriceStructureMetrics | null;
+  executionAdvisory?: string | null;
 }
 
 export interface RuleResult {
@@ -207,6 +229,8 @@ export interface ExecutionReport {
   action: "executed" | "skipped";
   txSignature?: string;
   reportedAt: string;
+  mem0MemoryId?: string | null;
+  mem0Backend?: "mem0" | "local";
 }
 
 export type SignalOutcome = "OPEN" | "TARGET_HIT" | "STOP_HIT" | "EXPIRED" | "DEAD_POOL";

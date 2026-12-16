@@ -78,7 +78,7 @@ const TOOLS = [
   {
     name: "versal_report_execution",
     description:
-      "Report whether an AI agent executed or skipped a proposed trade after receiving a Versal receipt. Executing on a VETO logs a policy breach to Mem0 and penalizes agent reputation.",
+      "Report whether an AI agent executed or skipped a proposed trade after receiving a Versal receipt. Every executed and skipped decision is written to Mem0 Cloud linked to the SHA-256 receipt; executing on a VETO logs a policy breach and penalizes reputation.",
     inputSchema: {
       type: "object",
       properties: {
@@ -129,6 +129,9 @@ async function callTool(name: string, args: Record<string, unknown>, req: Reques
       });
       return {
         verdict: receipt.verdict,
+        assetTier: receipt.token?.assetTier || receipt.snapshot?.assetTier || "long-tail",
+        safetyScore: receipt.snapshot?.safetyScore || null,
+        executionAdvisory: receipt.snapshot?.executionAdvisory || null,
         receiptId: receipt.id,
         hash: receipt.hash,
         solanaSlot: receipt.solana.slot,

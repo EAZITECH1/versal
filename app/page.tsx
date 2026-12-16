@@ -18,6 +18,13 @@ import {
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { VerdictBadge } from "@/components/arbiter/VerdictBadge";
+import {
+  FourStepPipeline,
+  GlossaryProvider,
+  GlossaryTerm,
+  InteractiveArbiterDiagram,
+  WhatVersalDoesNotDo,
+} from "@/components/how-it-works/HowItWorksExplainer";
 import { formatUsd, formatPct, shortAddress, cn } from "@/lib/utils";
 import type { RadarPool, Receipt } from "@/lib/arbiter/types";
 
@@ -72,6 +79,7 @@ export default function LandingPage() {
   }, [latestReceipt, topPool]);
 
   return (
+    <GlossaryProvider>
     <div className="min-h-[100dvh] obsidian-grid text-[#F4F5F7] flex flex-col justify-between relative overflow-hidden">
       {/* Subtle architectural top ambient glow (cobalt, strictly muted) */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -83,6 +91,12 @@ export default function LandingPage() {
         <Logo markSize={28} />
 
         <nav className="flex items-center gap-2 sm:gap-5">
+          <Link
+            href="/how-it-works"
+            className="hidden sm:inline-flex font-mono text-xs text-fg-2 hover:text-white transition-colors px-2.5 py-1.5"
+          >
+            How It Works
+          </Link>
           <Link
             href="/radar"
             className="hidden sm:inline-flex font-mono text-xs text-fg-2 hover:text-white transition-colors px-2.5 py-1.5"
@@ -136,8 +150,9 @@ export default function LandingPage() {
               <p className="text-base sm:text-[17px] text-fg-2 leading-relaxed max-w-[56ch]">
                 Versal is a deterministic pre-trade arbiter and tamper-evident receipt engine built for
                 autonomous Solana AI trading agents. Before any bot swaps over MCP or REST, Versal inspects
-                live CoinGecko pool depth, slippage, mint/freeze authorities, LP-adjusted holders, and Mem0 risk
-                memory to issue an{" "}
+                live CoinGecko pool depth, slippage, mint/freeze authorities, LP-adjusted holders, and{" "}
+                <strong className="text-white">Mem0</strong>—serving as a verifiable record for every trade
+                an agent takes and every trade it skips—to issue an{" "}
                 <strong className="font-mono text-sm text-emerald-300">APPROVE</strong>,{" "}
                 <strong className="font-mono text-sm text-amber-300">CAUTION</strong>, or{" "}
                 <strong className="font-mono text-sm text-rose-300">VETO</strong> receipt.
@@ -373,44 +388,59 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* ─── How Versal Works in 3 Steps (5-Second Onboarding Strip) ──────── */}
-        <section id="how-it-works" className="py-10 sm:py-12 border-t border-white/[0.07]">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="terminal-panel p-5 space-y-2">
-              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-mint">
-                01 · Agent Proposes Trade
+        {/* ─── How Versal Works in 60 Seconds (Tripwire-Inspired Beginner Section) ─── */}
+        <section id="how-it-works" className="py-16 sm:py-24 border-t border-white/[0.07] space-y-12">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-5 space-y-4">
+              <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-mint">
+                [ How It Works · In 60 Seconds ]
               </div>
-              <h2 className="text-sm font-semibold text-white">
-                Search Any Solana Token or Connect via MCP
+              <h2 className="text-2xl sm:text-3xl font-medium tracking-tight leading-[1.12] text-white">
+                New to Versal? Here&apos;s what happens before an AI bot trades.
               </h2>
-              <p className="text-xs text-fg-2 leading-relaxed">
-                Pick a token &amp; USD/SOL size in the console—or let Claude, ChatGPT, or your trading bot send a pre-trade request to <code className="font-mono text-white">/api/mcp</code>.
+              <p className="text-sm text-fg-2 leading-relaxed">
+                Every Solana token trades against a{" "}
+                <GlossaryTerm id="pool">liquidity pool</GlossaryTerm>. Without a check, an AI agent
+                can buy a <GlossaryTerm id="copycat">copycat mint</GlossaryTerm>, burn capital on{" "}
+                <GlossaryTerm id="slippage">slippage</GlossaryTerm>, or get trapped by an active{" "}
+                <GlossaryTerm id="freeze">freeze authority</GlossaryTerm>.
               </p>
+              <p className="text-sm text-fg-2 leading-relaxed">
+                Versal sits between the agent and the swap—auto-classifying{" "}
+                <strong className="text-white">RWAs</strong>,{" "}
+                <strong className="text-white">Established Utility tokens</strong>, and{" "}
+                <strong className="text-white">Long-Tail Memecoins</strong>, sealing a{" "}
+                <GlossaryTerm id="receipt">SHA-256 receipt</GlossaryTerm>, and logging every trade
+                taken <em>and</em> skipped to <GlossaryTerm id="mem0">Mem0</GlossaryTerm>.
+              </p>
+              <div className="pt-1">
+                <Link
+                  href="/how-it-works"
+                  className="glass-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-mono text-white hover:bg-white/[0.08]"
+                >
+                  <span>Read the full 60-second walkthrough &amp; live proof</span>
+                  <ArrowRight className="size-3.5 text-mint" />
+                </Link>
+              </div>
             </div>
 
-            <div className="terminal-panel p-5 space-y-2">
-              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-white">
-                02 · 13 Rules + Mem0 Audit
-              </div>
-              <h2 className="text-sm font-semibold text-white">
-                Live CoinGecko Depth, Rug &amp; Memory Check
-              </h2>
-              <p className="text-xs text-fg-2 leading-relaxed">
-                Versal inspects pool liquidity, slippage, copycat mints, freeze authority, active LP drains, and past Mem0 rug lessons before any swap executes.
-              </p>
+            <div className="lg:col-span-7 min-w-0">
+              <InteractiveArbiterDiagram />
             </div>
+          </div>
 
-            <div className="terminal-panel p-5 space-y-2">
-              <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-emerald-300">
-                03 · Signed Receipt &amp; Replay
-              </div>
-              <h2 className="text-sm font-semibold text-white">
-                APPROVE, CAUTION, or VETO Proof
-              </h2>
-              <p className="text-xs text-fg-2 leading-relaxed">
-                Every check returns a deterministic verdict chained via SHA-256 + Solana slot—verifiable publicly in any browser with tamper detection.
-              </p>
+          <FourStepPipeline />
+
+          <div className="space-y-4 pt-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-lg sm:text-xl font-medium tracking-tight text-white">
+                What Versal does not do
+              </h3>
+              <span className="font-mono text-[11px] text-fg-3">
+                Clear limits · Zero wallet custody · Zero financial advice
+              </span>
             </div>
+            <WhatVersalDoesNotDo />
           </div>
         </section>
 
@@ -619,9 +649,9 @@ export default function LandingPage() {
                   <Database className="size-5 text-sky-400" strokeWidth={1.6} />
                 </div>
                 <div className="space-y-2 relative z-10">
-                  <h3 className="text-base font-medium text-white">Mem0 Risk Learning Loop</h3>
+                  <h3 className="text-base font-medium text-white">Mem0 Verifiable Trade Memory</h3>
                   <p className="text-xs text-fg-2 leading-relaxed">
-                    Every arbiter decision, policy breach, and 24h OHLCV settlement writes a receipt-linked lesson to Mem0 Cloud so agents avoid repeat traps automatically.
+                    Mem0 serves as the verifiable layer for every trade an agent takes and every trade it skips—linking every verdict, execution, skip, policy breach, and 24h OHLCV settlement to its SHA-256 receipt.
                   </p>
                 </div>
               </div>
@@ -753,9 +783,9 @@ export default function LandingPage() {
               </div>
               <ul className="space-y-2.5 text-xs text-fg-2">
                 <li>
-                  <a href="#how-it-works" className="hover:text-white transition-colors">
+                  <Link href="/how-it-works" className="hover:text-white transition-colors">
                     How It Works
-                  </a>
+                  </Link>
                 </li>
                 <li>
                   <Link href="/playground" className="hover:text-white transition-colors">
@@ -858,5 +888,6 @@ export default function LandingPage() {
         </div>
       </footer>
     </div>
+    </GlossaryProvider>
   );
 }

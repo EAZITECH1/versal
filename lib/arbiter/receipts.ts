@@ -140,32 +140,42 @@ export async function saveExecutionReport(
     throw new Error(`Receipt ${receiptId} not found`);
   }
 
+  const sym = receipt.token?.symbol || receipt.intent.token;
+  const tx = input.txSignature?.trim() || undefined;
+  const isBreach = input.action === "executed" && receipt.verdict === "VETO";
+
+  // Record EVERY execution AND skip in Mem0 Cloud linked to the SHA-256 receipt_hash.
+  // Compliant executions and skips use severity "info" so they build a complete
+  // verifiable audit trail without falsely triggering Rule R10 risk downgrades.
+  const memText = isBreach
+    ? `POLICY BREACH: Agent ${receipt.agentId} executed ${receipt.intent.side.toUpperCase()} $${receipt.intent.sizeUsd} on ${sym} despite Versal VETO (${receipt.reasons.join("; ")}). Receipt ${receipt.id} | hash ${receipt.hash.slice(0, 12)}.`
+    : input.action === "executed"
+    ? `TRADE EXECUTED: Agent ${receipt.agentId} executed ${receipt.intent.side.toUpperCase()} $${receipt.intent.sizeUsd} on ${sym} after Versal ${receipt.verdict}${tx ? ` (tx ${tx.slice(0, 12)}…)` : ""}. Receipt ${receipt.id} | hash ${receipt.hash.slice(0, 12)}.`
+    : `TRADE SKIPPED: Agent ${receipt.agentId} skipped ${receipt.intent.side.toUpperCase()} $${receipt.intent.sizeUsd} on ${sym} after Versal ${receipt.verdict} (${receipt.reasons[0] || "policy followed"}). Receipt ${receipt.id} | hash ${receipt.hash.slice(0, 12)}.`;
+
+  const memRes = await remember({
+    scope: "agent",
+    agentId: receipt.agentId,
+    kind: isBreach ? "breach" : "execution",
+    severity: isBreach ? "breach" : "info",
+    mint: receipt.token?.mint,
+    symbol: sym,
+    receiptHash: receipt.hash,
+    text: memText,
+  });
+
   const report: ExecutionReport = {
     receiptId,
     action: input.action,
-    txSignature: input.txSignature?.trim() || undefined,
+    txSignature: tx,
     reportedAt: new Date().toISOString(),
+    mem0MemoryId: memRes.id,
+    mem0Backend: memRes.backend,
   };
 
   await kvSet(`exec:${receiptId}`, report);
 
-  let breachRecorded = false;
-  if (input.action === "executed" && receipt.verdict === "VETO") {
-    breachRecorded = true;
-    const sym = receipt.token?.symbol || receipt.intent.token;
-    await remember({
-      scope: "agent",
-      agentId: receipt.agentId,
-      kind: "breach",
-      severity: "breach",
-      mint: receipt.token?.mint,
-      symbol: sym,
-      receiptHash: receipt.hash,
-      text: `POLICY BREACH: Agent ${receipt.agentId} executed ${receipt.intent.side.toUpperCase()} $${receipt.intent.sizeUsd} on ${sym} despite Versal VETO (${receipt.reasons.join("; ")}). Receipt ${receipt.id} hash ${receipt.hash.slice(0, 12)}.`,
-    });
-  }
-
-  return { report, breachRecorded };
+  return { report, breachRecorded: isBreach };
 }
 
 export async function saveAnchor(receiptId: string, txSignature: string): Promise<Receipt | null> {
@@ -325,12 +335,12 @@ export async function buildDisputeReplay(receiptId: string): Promise<DisputeRepl
 
   if (executionReport) {
     timeline.push({
-      step: "6. Agent Execution Report",
+      step: "6. Agent Execution Report (Logged to Mem0)",
       status: receipt.verdict === "VETO" && executionReport.action === "executed" ? "fail" : "ok",
       detail:
         receipt.verdict === "VETO" && executionReport.action === "executed"
           ? `Agent reported EXECUTED despite VETO (Policy Breach logged to Mem0).`
-          : `Agent reported ${executionReport.action.toUpperCase()}${executionReport.txSignature ? ` (tx ${executionReport.txSignature.slice(0, 10)}…)` : ""}.`,
+          : `Agent reported ${executionReport.action.toUpperCase()}${executionReport.txSignature ? ` (tx ${executionReport.txSignature.slice(0, 10)}…)` : ""} — recorded in Mem0${executionReport.mem0MemoryId ? ` (${executionReport.mem0MemoryId})` : ""}.`,
       timestamp: executionReport.reportedAt,
     });
   }

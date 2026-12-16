@@ -19,10 +19,10 @@ function quickScreen(p: PoolSnapshot, tokens: Record<string, TokenRef>, isRwa = 
   const flags: string[] = [];
   let verdict: Verdict = "APPROVE";
 
-  if (p.reserveUsd < 50_000) {
+  if (p.reserveUsd < 30_000) {
     verdict = "VETO";
-    flags.push("Liquidity < $50k");
-  } else if (p.reserveUsd < 150_000) {
+    flags.push("Liquidity < $30k");
+  } else if (p.reserveUsd < 100_000) {
     verdict = "CAUTION";
     flags.push("Moderate liquidity");
   }

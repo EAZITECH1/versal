@@ -48,9 +48,38 @@ export function ReceiptView({
                 {receipt.intent.side.toUpperCase()} {formatUsd(receipt.intent.sizeUsd)} ·{" "}
                 {receipt.token?.symbol || receipt.intent.token}
               </span>
-              {receipt.token?.isRwa && (
+              {receipt.token?.isRwa ? (
                 <span className="rounded border border-sky-400/35 bg-sky-500/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300 uppercase">
                   {receipt.token.rwaLabel || "Tokenized RWA"}
+                </span>
+              ) : (receipt.token?.assetTier || snap?.assetTier) ? (
+                <span
+                  className={cn(
+                    "rounded border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase",
+                    (receipt.token?.assetTier || snap?.assetTier) === "established"
+                      ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
+                      : "border-amber-400/35 bg-amber-500/10 text-amber-300"
+                  )}
+                >
+                  {receipt.token?.assetTierLabel ||
+                    ((receipt.token?.assetTier || snap?.assetTier) === "established"
+                      ? "Established Utility"
+                      : "Long-Tail / Memecoin")}
+                </span>
+              ) : null}
+              {snap?.safetyScore && (
+                <span
+                  className={cn(
+                    "rounded border px-2 py-0.5 font-mono text-[10px] font-semibold num",
+                    snap.safetyScore.total >= 80
+                      ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-300"
+                      : snap.safetyScore.total >= 60
+                      ? "border-amber-400/35 bg-amber-500/10 text-amber-300"
+                      : "border-rose-400/35 bg-rose-500/10 text-rose-300"
+                  )}
+                  title={`Contract ${snap.safetyScore.contract} · Holders ${snap.safetyScore.holders} · Price ${snap.safetyScore.priceAction}`}
+                >
+                  Safety {snap.safetyScore.total}/100 · {snap.safetyScore.label}
                 </span>
               )}
             </div>
@@ -108,6 +137,15 @@ export function ReceiptView({
         <p className="text-sm text-white/90 leading-relaxed max-w-[75ch] break-words [overflow-wrap:anywhere]">
           {receipt.explanation}
         </p>
+
+        {snap?.executionAdvisory && (
+          <div className="rounded-lg border border-sky-400/30 bg-sky-500/[0.07] px-3 py-2 text-xs text-sky-200 leading-relaxed">
+            <span className="font-mono text-[10px] uppercase font-semibold tracking-wider mr-2 text-sky-300">
+              Execution Advisory:
+            </span>
+            {snap.executionAdvisory}
+          </div>
+        )}
       </div>
 
       {/* Taoscan 4-Cell Grounded Telemetry Strip */}
@@ -124,12 +162,19 @@ export function ReceiptView({
           </div>
 
           <div className="p-3.5 sm:p-4 bg-[#0D0F13]">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-fg-3">Pool Reserve</div>
+            <div className="font-mono text-[10px] uppercase tracking-wider text-fg-3">
+              {snap.assetTier === "established" || snap.assetTier === "rwa" ? "Total Liquidity" : "Pool Reserve"}
+            </div>
             <div className="text-base font-semibold text-white num font-mono mt-1">
-              {formatUsd(snap.pool?.reserveUsd, { compact: true })}
+              {formatUsd(
+                snap.assetTier === "established" || snap.assetTier === "rwa"
+                  ? snap.totalLiquidityUsd
+                  : snap.pool?.reserveUsd,
+                { compact: true }
+              )}
             </div>
             <div className="text-[11px] text-fg-2 num font-mono mt-0.5">
-              {snap.poolCount} pool(s) tracked
+              {snap.poolCount} pool(s) · primary {formatUsd(snap.pool?.reserveUsd, { compact: true })}
             </div>
           </div>
 

@@ -12,10 +12,10 @@ Autonomous AI trading agents with capital fail in one transaction when they conf
 
 Versal sits in front of execution as a **deterministic policy arbiter**:
 
-1. **Deterministic Rules (`R1–R13`) decide `APPROVE`, `CAUTION`, or `VETO`.** The LLM only writes a plain-English summary—it can never change or override a verdict.
+1. **Deterministic Rules (`R1–R13`) + 0–100 Safety Score decide `APPROVE`, `CAUTION`, or `VETO`.** Tokens are automatically classified from live CoinGecko data into **Tokenized RWA**, **Established Utility**, or **Long-Tail / Memecoin** tiers so blue-chips aren't falsely flagged while fresh launches face strict shell-token, wash-trade, and OHLCV dump guards. The LLM only writes a plain-English summary—it can never override a verdict.
 2. **Every metric is grounded in CoinGecko.** Receipts store the exact endpoint, fetch timestamp, and response summary (`Show the API`).
-3. **Every decision emits a chained SHA-256 receipt stamped with the live Solana slot.** Anyone can recompute the hash in the browser at `/verify/[id]`.
-4. **Mem0 closes the learning loop.** Every VETO, policy breach, and 24-hour CoinGecko OHLCV settlement writes a receipt-linked lesson into Mem0 that automatically downgrades future risky setups (`Rule R10`).
+3. **Every decision emits a chained SHA-256 receipt stamped with the live Solana slot.** Anyone can recompute the hash in the browser at `/verify/[id]`, and first-time visitors can walk through the entire system in 60 seconds at `/how-it-works`.
+4. **Mem0 is the verifiable layer for every trade an agent takes—and every trade it skips.** Every arbiter verdict (`APPROVE`, `CAUTION`, `VETO`), every reported execution or skip (`versal_report_execution`), every policy breach, and every 24-hour CoinGecko OHLCV settlement is written to Mem0 Cloud linked to its SHA-256 `receipt_hash`, while risk lessons (`rug` / `breach` / `loss`) automatically downgrade repeat traps (`Rule R10`).
 
 ---
 
@@ -46,9 +46,10 @@ AI Agent (MCP / REST / Operator Console)
 
 All market, pool, security, holder, smart-money, and OHLCV data in Versal flows through the official `@coingecko/coingecko-typescript` SDK in `lib/server/coingecko.ts` (Pro/Analyst `environment: "pro"` via `COINGECKO_API_KEY`, with built-in SDK retries and typed error handling):
 
-- **Token & Copycat Resolution:** `/onchain/search/pools`, `/onchain/networks/solana/tokens/{mint}`, `/onchain/networks/solana/tokens/{mint}/pools` (`R1`, `R2`, `R3`, `R6`, `R8`).
-- **Security & RWA Detection:** `/onchain/networks/solana/tokens/{mint}/info` (`gt_score`, `mint_authority`, `freeze_authority`, `is_honeypot`, `developer_holding_percentage`, `categories`) + `/rwas/list` (`R4`, `R5` RWA-aware exemption for tokenized stocks like `TSLAx`).
-- **LP-Adjusted Top-10 Holders & Historical Growth:** `/onchain/networks/solana/tokens/{mint}/top_holders` (`R7`) excludes liquidity pool and burn addresses so healthy LP pools don't trigger false concentration warnings; `/onchain/networks/solana/tokens/{mint}/holders_chart` (`R13`) detects holder count decline and wash-pump divergence.
+- **Token, Multi-Pool Depth & Copycat Resolution:** `/onchain/search/pools`, `/onchain/networks/solana/tokens/{mint}`, `/onchain/networks/solana/tokens/{mint}/pools` (`R1`, `R2` multi-pool depth + `$30K` configurable mandate floor, `R3`, `R6`, `R8`).
+- **3-Tier Asset Classification & Security:** `/onchain/networks/solana/tokens/{mint}/info` (`gt_score`, `mint_authority`, `freeze_authority`, `is_honeypot`, `developer_holding_percentage`, `holders.count`, `categories`) + `/rwas/list` auto-classifies tokens into **Tokenized RWA** (`R4/R5` exemption), **Established Utility** (multi-pool depth, DAO/CEX vault exclusions, advisory-only `R11`), or **Long-Tail / Memecoin** (Shell-Token VETO when MCap ≥ `$1M` with `<100` holders, strict `>5%` dev holding, `<200` holder warning).
+- **LP-Adjusted Top-10 Holders & Historical Growth:** `/onchain/networks/solana/tokens/{mint}/top_holders` (`R7`) excludes liquidity pools, burn addresses, and (for established assets) protocol/CEX vaults; `/onchain/networks/solana/tokens/{mint}/holders_chart` (`R13`) detects holder count decline and wash-pump divergence.
+- **Volume, Holder-Aware Wash & OHLCV Price-Structure Guard (`R8`):** `/onchain/networks/solana/pools/{pool}/ohlcv/hour` (48h candles) checks 24h drawdown, single-hour crash candles, and `<20%` volume collapse alongside holder-aware wash-trade filtering (`>=150` holders distinguishes real breakouts from wash shells), while separating short-term **Execution Advisories** from structural safety.
 - **Active LP Drain Guard:** `/onchain/networks/solana/pools/{pool}/liquidity_events` (`R12`) tracks recent add/remove liquidity events to catch active LP withdrawals / slow rugs before the pool empties.
 - **Smart Money Top Traders:** `/onchain/networks/solana/tokens/{mint}/top_traders` (`R11`) checks whether top traders are accumulating or have already exited.
 - **Wallet Balances, PnL & Trustless Trade Audit:** `/onchain/wallets/{address}/balances` and `/onchain/wallets/{address}/pnl` (`R9` position-cap check), plus `/onchain/networks/solana/wallets/{address}/trades` inside Dispute Replay to independently audit on-chain swaps after a `VETO`.
@@ -70,12 +71,14 @@ Versal stays **non-custodial and zero-wallet by default** (no private keys ever 
 
 ## How Mem0 is used
 
+**Mem0 serves as a verifiable memory layer for every trade an agent takes and every trade it skips—not only the ones it blocks.**
+
 `lib/server/memory.ts` integrates the `mem0ai` SDK (`MemoryClient`) with two scopes:
 
-- `versal:agent:<agentId>` — per-agent VETOs, policy breaches, and 24h signal post-mortems.
+- `versal:agent:<agentId>` — every persisted arbiter verdict (`APPROVE`, `CAUTION`, `VETO`), every agent execution and skip confirmation (`versal_report_execution`), policy breaches, and 24h signal post-mortems.
 - `versal:global` — shared token-level rug/honeypot/copycat alerts.
 
-Every write uses `infer: false` and attaches structured `metadata` (`mint`, `symbol`, `receipt_hash`, `severity`, `kind`) so each memory links back to its SHA-256 receipt. Retrieval uses Mem0 v2 metadata filters (`metadata.mint` for strict Rule `R10` token isolation and `metadata.receipt_hash` for receipt cross-checking). During any new check, **Rule R10** recalls matching risk memories and automatically downgrades `APPROVE → CAUTION` or `CAUTION → VETO`.
+Every write uses `infer: false` and attaches structured `metadata` (`mint`, `symbol`, `receipt_hash`, `severity`, `kind`) so each memory links back to its SHA-256 receipt and is live-verified on `/verify/[id]`. Compliant decisions and executions use `severity: "info"` so they build a complete verifiable audit trail without falsely triggering risk downgrades. Retrieval uses Mem0 v2 metadata filters (`metadata.mint` for strict Rule `R10` token isolation and `metadata.receipt_hash` for receipt cross-checking). During any new check, **Rule R10** recalls prior `rug` / `breach` / `loss` memories and automatically downgrades `APPROVE → CAUTION` or `CAUTION → VETO`.
 
 ---
 

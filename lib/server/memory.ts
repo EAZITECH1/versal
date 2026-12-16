@@ -14,7 +14,7 @@ import MemoryClient from "mem0ai";
 import { listPush, listRange } from "@/lib/server/kv";
 import type { Mem0Verification, MemoryCitation } from "@/lib/arbiter/types";
 
-export type MemoryKind = "verdict" | "outcome" | "rug" | "breach" | "note";
+export type MemoryKind = "verdict" | "execution" | "outcome" | "rug" | "breach" | "note";
 export type Severity = "info" | "positive" | "loss" | "rug" | "breach";
 
 export interface MemoryWrite {
