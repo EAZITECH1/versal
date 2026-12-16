@@ -38,9 +38,7 @@ export default function HowItWorksPage() {
         {/* Navbar */}
         <header className="relative z-10 max-w-[1200px] w-full mx-auto px-5 sm:px-8 h-18 flex items-center justify-between gap-4 border-b border-white/[0.06]">
           <div className="flex items-center gap-4">
-            <Link href="/" className="hover:opacity-90 transition-opacity">
-              <Logo markSize={26} />
-            </Link>
+            <Logo markSize={26} />
             <Link
               href="/"
               className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] text-fg-3 hover:text-white transition-colors"
